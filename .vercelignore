@@ -1,0 +1,9 @@
+/server
+/supabase
+/docs
+/tests
+/.claude
+/.vscode
+/.expo
+/dist
+.env*.local

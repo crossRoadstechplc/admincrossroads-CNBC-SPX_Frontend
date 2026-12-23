@@ -41,3 +41,10 @@ example
 # generated native folders
 /ios
 /android
+.neon
+
+# The API has its own repository
+/server/
+
+# Vercel
+.vercel

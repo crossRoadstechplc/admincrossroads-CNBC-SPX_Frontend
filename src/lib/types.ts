@@ -1,0 +1,408 @@
+// Shared contract between the backend (src/lib/api, supabase/) and the UI. Change it only by agreement.
+export type VideoSource = 'youtube' | 'upload';
+export type Visibility = 'public' | 'private';
+
+export type TopicSlug = 'economics' | 'policy' | 'finance' | 'markets' | 'industries' | 'technology';
+
+/** A video. Articles are the Article type; both ids work with likes, shares and comments. */
+export interface Content {
+  id: string;
+  topic: TopicSlug | null;
+  /** Temporary content. Always shown with a "Sample" label. */
+  isSample: boolean;
+  title: string;
+  caption: string;
+  synopsis: string;
+  transcript: string;
+  source: VideoSource;
+  youtubeId: string | null;
+  /** Storage path of an uploaded video; get a playable URL from getVideoUrl. */
+  videoPath: string | null;
+  visibility: Visibility;
+  likeCount: number;
+  shareCount: number;
+  commentCount: number;
+  createdAt: string;
+  publishedAt: string | null;
+}
+
+export interface ContentInput {
+  topic?: TopicSlug | null;
+  isSample?: boolean;
+  title: string;
+  caption: string;
+  synopsis: string;
+  transcript: string;
+  source: VideoSource;
+  youtubeId: string | null;
+  videoPath: string | null;
+  visibility: Visibility;
+}
+
+export interface Comment {
+  id: string;
+  contentId: string;
+  /** The author's display name. */
+  authorName: string;
+  isGuest: boolean;
+  /** True when the current session wrote it. */
+  isMine: boolean;
+  body: string;
+  hidden: boolean;
+  createdAt: string;
+}
+
+export interface ReportedComment extends Comment {
+  contentTitle: string;
+  contentType: 'video' | 'article';
+  reportCount: number;
+  reasons: string[];
+}
+
+export interface CurrentUser {
+  id: string;
+  isGuest: boolean;
+  isAdmin: boolean;
+  displayName: string | null;
+  email: string | null;
+}
+
+export interface Page<T> {
+  items: T[];
+  /** Pass back as `cursor` for the next page; null at the end. */
+  nextCursor: string | null;
+}
+
+/** Every rejected call throws ApiError with a message that is safe to show. */
+export type ApiErrorCode =
+  | 'unauthorized' | 'forbidden' | 'not_found' | 'invalid' | 'rate_limited' | 'blocked' | 'network' | 'unknown';
+
+export class ApiError extends Error {
+  constructor(public code: ApiErrorCode, message: string) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+export interface UploadHandle {
+  /** Resolves with the storage path for ContentInput.videoPath. */
+  promise: Promise<string>;
+  cancel(): void;
+}
+
+export interface Topic {
+  slug: TopicSlug;
+  name: string;
+  intro: string;
+  /** Hidden topics are left out of menus and the homepage, and their page is not found. */
+  visible: boolean;
+  /** Up to 3 figures for the top of the topic's page. */
+  figureIds: string[];
+}
+
+export interface Writer {
+  id: string;
+  name: string;
+  role: string;
+  bio: string;
+  /** https address, or null for initials. */
+  photoUrl: string | null;
+  isSample: boolean;
+}
+
+/** opinion pieces are the "Voices"; explainers make up Learn. */
+export type ArticleKind = 'news' | 'opinion' | 'explainer';
+/** The three steps of the learning path. */
+export type LearnLevel = 'basics' | 'first' | 'further';
+
+export interface ArticleSummary {
+  id: string;
+  kind: ArticleKind;
+  topic: TopicSlug | null;
+  title: string;
+  summary: string;
+  /** https address, or null: the app then draws its own topic picture, or uses the video's picture. */
+  imageUrl: string | null;
+  imageAlt: string;
+  /** Only for explainers. */
+  level: LearnLevel | null;
+  writer: Writer | null;
+  /** YouTube ID of the linked video when that video is public, for its picture. */
+  youtubeId: string | null;
+  readingMinutes: number;
+  isSample: boolean;
+  visibility: Visibility;
+  likeCount: number;
+  shareCount: number;
+  commentCount: number;
+  createdAt: string;
+  publishedAt: string | null;
+}
+
+export interface Article extends ArticleSummary {
+  /** "The short version": up to 3 points. */
+  keyPoints: string[];
+  /**
+   * Text with a little formatting: blank line = new paragraph, "## " heading, "- " list, "> " quote, **bold**,
+   * [text](https://...). Nothing else, and never HTML.
+   */
+  body: string;
+  imageCredit: string;
+  /** Null for visitors when the video is private. */
+  video: Content | null;
+  terms: Term[];
+  figures: Figure[];
+}
+
+export interface ArticleInput {
+  kind: ArticleKind;
+  topic: TopicSlug | null;
+  title: string;
+  summary: string;
+  keyPoints: string[];
+  body: string;
+  imageUrl: string | null;
+  imageAlt: string;
+  imageCredit: string;
+  level: LearnLevel | null;
+  writerId: string | null;
+  videoId: string | null;
+  termIds: string[];
+  figureIds: string[];
+  isSample: boolean;
+  visibility: Visibility;
+}
+
+export interface Term {
+  id: string;
+  term: string;
+  meaning: string;
+  isSample: boolean;
+}
+
+export type FigureGroup = 'currency' | 'shares' | 'commodities' | 'bonds';
+
+export interface FigureInput {
+  name: string;
+  group: FigureGroup;
+  /** Such as "ETB", "USD per pound" or "%". */
+  unit: string;
+  decimals: number;
+  source: string;
+  position: number;
+  /** Shown on the homepage's board. */
+  onBoard: boolean;
+  visible: boolean;
+  isSample: boolean;
+}
+
+/** One market figure with its newest value. */
+export interface Figure extends FigureInput {
+  id: string;
+  /** Its values come from an outside service, so nobody types them. Name, order and visibility can still be changed. */
+  automatic: boolean;
+  value: number | null;
+  /** Percent against the value before it; null when there is none. */
+  changePercent: number | null;
+  asOf: string | null;
+}
+
+export interface BankRate {
+  bank: string;
+  /** Birr for one US dollar, as the source gives it. */
+  buying: number;
+  selling: number;
+  /** Difference in birr from the set before it; null when the bank was not in it. */
+  buyingChange: number | null;
+  sellingChange: number | null;
+}
+
+/** What banks pay and ask for US dollars. The official rate is a normal market figure. */
+export interface BankRates {
+  source: string;
+  /** When these rates applied. May be old: always show it. */
+  effectiveAt: string;
+  /** More than 3 days old: say so clearly beside the rates. */
+  outdated: boolean;
+  /** Highest buying rate first. */
+  rates: BankRate[];
+}
+
+/** For admins: whether exchange rates still arrive. */
+export interface RatesFeedStatus {
+  lastCheckedAt: string | null;
+  lastSuccessAt: string | null;
+  /** Plain words, or null when the last check worked. */
+  problem: string | null;
+}
+
+export interface FigureValue {
+  id: string;
+  asOf: string;
+  value: number;
+}
+
+export type HomeBlock = 'stage' | 'board' | 'top' | 'topics' | 'start' | 'voices' | 'videos';
+
+/** What an admin chooses. Anything left empty is filled with the newest public item. */
+export interface HomepageSettings {
+  stage: {
+    videoId: string | null;
+    /** Empty: the video's own title and caption. */
+    headline: string;
+    summary: string;
+    /** Seconds. The stage repeats this part; endSeconds null means to the end. */
+    startSeconds: number;
+    endSeconds: number | null;
+  };
+  /** Up to 3. */
+  nextVideoIds: string[];
+  /** "Today in five": up to 5, hidden when empty. An empty line shows the article's title. */
+  five: { articleId: string; line: string }[];
+  topStoryId: string | null;
+  /** Every block once, in order. The stage always comes first. */
+  blocks: { block: HomeBlock; visible: boolean }[];
+}
+
+/** The homepage ready to show: private and deleted items are already left out. */
+export interface Homepage {
+  blocks: HomeBlock[];
+  stage: { video: Content; headline: string; summary: string; startSeconds: number; endSeconds: number | null } | null;
+  nextVideos: Content[];
+  board: Figure[];
+  five: { articleId: string; line: string }[];
+  topStory: ArticleSummary | null;
+  /** Visible topics in order; each part is null when there is nothing yet. */
+  topics: { topic: Topic; video: Content | null; article: ArticleSummary | null; explainer: ArticleSummary | null }[];
+  start: { level: LearnLevel; articles: ArticleSummary[] }[];
+  voices: ArticleSummary[];
+  videos: Content[];
+}
+
+export interface TopicPage {
+  topic: Topic;
+  figures: Figure[];
+  /** Newest first; the first one leads. */
+  articles: Page<ArticleSummary>;
+  explainers: ArticleSummary[];
+  videos: Content[];
+}
+
+export type SearchResult =
+  | { type: 'article'; article: ArticleSummary }
+  | { type: 'video'; video: Content }
+  | { type: 'term'; term: Term };
+
+/** The approval that lets the server read captions from the YouTube channel. */
+export interface YouTubeConnection {
+  /** off: the server has no Google settings. expired: it was approved, but Google no longer accepts it. */
+  status: 'off' | 'not_connected' | 'connected' | 'expired';
+  channelTitle: string | null;
+  connectedAt: string | null;
+}
+
+export interface TranscriptDraft {
+  text: string;
+  /** Language code from YouTube, such as "en". */
+  language: string;
+  /** True when YouTube made the captions by machine, so names and figures need checking. */
+  automatic: boolean;
+}
+
+export interface Api {
+  // auth
+  getCurrentUser(): Promise<CurrentUser | null>;
+  onAuthChange(cb: (user: CurrentUser | null) => void): () => void;
+  signUp(input: { email: string; password: string; displayName: string }): Promise<{ needsEmailConfirmation: boolean }>;
+  signIn(input: { email: string; password: string }): Promise<void>;
+  /** Which extra sign-in methods the server has switched on. Hide the button for any that are off. */
+  getSignInOptions(): Promise<{ google: boolean }>;
+  /**
+   * Web: leaves the page for Google, then returns to /login?next=<next> with a session, or with an error in
+   * the address. Creates the account on first use. `next` must be an in-app path. Not on native yet.
+   */
+  signInWithGoogle(next: string): Promise<void>;
+  signOut(): Promise<void>;
+  // public content: never returns private items, even to admins
+  listPublicContent(cursor?: string): Promise<Page<Content>>;
+  getPublicContent(id: string): Promise<Content | null>;
+  /** Works for one hour, then ask again. Admins can also use it on private items, for previews. */
+  getVideoUrl(content: Pick<Content, 'id' | 'videoPath'>): Promise<string>;
+  /** Videos of one topic, newest first. */
+  listTopicVideos(topic: TopicSlug, cursor?: string): Promise<Page<Content>>;
+  getHomepage(): Promise<Homepage>;
+  listTopics(): Promise<Topic[]>;
+  getTopicPage(slug: string): Promise<TopicPage | null>;
+  listArticles(filter: { kind?: ArticleKind; topic?: TopicSlug }, cursor?: string): Promise<Page<ArticleSummary>>;
+  getArticle(id: string): Promise<Article | null>;
+  /** Explainers in learning order, by level. */
+  getLearnPath(): Promise<{ level: LearnLevel; articles: ArticleSummary[] }[]>;
+  listTerms(): Promise<Term[]>;
+  listFigures(): Promise<Figure[]>;
+  /** Oldest first, at most the last 365 values. */
+  getFigureHistory(id: string): Promise<FigureValue[]>;
+  /** Null until the first rates have arrived. */
+  getBankRates(): Promise<BankRates | null>;
+  search(query: string): Promise<SearchResult[]>;
+  // engagement: everything that writes needs an account and rejects with `unauthorized` without one, except recordShare
+  hasLiked(contentId: string): Promise<boolean>;
+  setLiked(contentId: string, liked: boolean): Promise<{ liked: boolean; likeCount: number }>;
+  recordShare(contentId: string): Promise<{ shareCount: number }>;
+  listComments(contentId: string, cursor?: string): Promise<Page<Comment>>;
+  addComment(contentId: string, body: string): Promise<Comment>;
+  deleteOwnComment(commentId: string): Promise<void>;
+  reportComment(commentId: string, reason: string): Promise<void>;
+  /** Hides that comment's author from the current session. */
+  blockCommentAuthor(commentId: string): Promise<void>;
+  // admin only
+  adminListContent(cursor?: string): Promise<Page<Content>>;
+  adminGetContent(id: string): Promise<Content | null>;
+  adminCreateContent(input: ContentInput): Promise<Content>;
+  adminUpdateContent(id: string, input: Partial<ContentInput>): Promise<Content>;
+  adminSetVisibility(id: string, visibility: Visibility): Promise<Content>;
+  adminDeleteContent(id: string): Promise<void>;
+  adminUploadVideo(file: Blob, fileName: string, onProgress: (fraction: number) => void): UploadHandle;
+  adminListReported(cursor?: string): Promise<Page<ReportedComment>>;
+  adminSetCommentHidden(commentId: string, hidden: boolean): Promise<void>;
+  adminDismissReports(commentId: string): Promise<void>;
+  /** Stops that comment's author from commenting anywhere. */
+  adminBanCommentAuthor(commentId: string): Promise<void>;
+  adminGetYouTubeConnection(): Promise<YouTubeConnection>;
+  /** A link for the channel's owner, who needs no account here. Works once; making a new one cancels the last. */
+  adminCreateYouTubeInvite(): Promise<{ url: string; expiresAt: string }>;
+  adminDisconnectYouTube(): Promise<void>;
+  /** Reads the video's captions as text for the transcript field. Saves nothing: a person checks it first. */
+  adminDraftTranscript(youtubeId: string): Promise<TranscriptDraft>;
+  adminListArticles(filter: { kind?: ArticleKind; topic?: TopicSlug }, cursor?: string): Promise<Page<ArticleSummary>>;
+  adminGetArticle(id: string): Promise<Article | null>;
+  adminCreateArticle(input: ArticleInput): Promise<Article>;
+  adminUpdateArticle(id: string, input: Partial<ArticleInput>): Promise<Article>;
+  adminDeleteArticle(id: string): Promise<void>;
+  /** Moves an explainer within its level. */
+  adminOrderExplainers(level: LearnLevel, articleIds: string[]): Promise<void>;
+  adminListTopics(): Promise<Topic[]>;
+  adminUpdateTopic(slug: TopicSlug, input: Partial<Omit<Topic, 'slug'>>): Promise<Topic>;
+  adminListWriters(): Promise<Writer[]>;
+  adminSaveWriter(id: string | null, input: Omit<Writer, 'id'>): Promise<Writer>;
+  /** Their articles stay, without a writer. */
+  adminDeleteWriter(id: string): Promise<void>;
+  adminSaveTerm(id: string | null, input: Omit<Term, 'id'>): Promise<Term>;
+  adminDeleteTerm(id: string): Promise<void>;
+  adminListFigures(): Promise<Figure[]>;
+  adminSaveFigure(id: string | null, input: FigureInput): Promise<Figure>;
+  adminGetRatesFeed(): Promise<RatesFeedStatus>;
+  /** Fetches the rates now. */
+  adminRefreshRates(): Promise<RatesFeedStatus>;
+  adminDeleteFigure(id: string): Promise<void>;
+  /** Replaces the value when one with the same time exists. */
+  adminAddFigureValue(figureId: string, value: { asOf: string; value: number }): Promise<Figure>;
+  adminDeleteFigureValue(valueId: string): Promise<void>;
+  adminGetHomepage(): Promise<{ draft: HomepageSettings; published: HomepageSettings; publishedAt: string | null }>;
+  adminSaveHomepageDraft(settings: HomepageSettings): Promise<void>;
+  /** The draft as visitors would see it. */
+  adminPreviewHomepage(): Promise<Homepage>;
+  adminPublishHomepage(): Promise<void>;
+  adminCountSamples(): Promise<number>;
+  /** Permanently removes everything marked as a sample. */
+  adminDeleteSamples(): Promise<{ deleted: number }>;
+}

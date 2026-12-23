@@ -1,9 +1,33 @@
-:root {
-  --font-display:
-    Spline Sans, Inter, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji,
-    Segoe UI Symbol, Noto Color Emoji;
-  --font-mono:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
-  --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
-  --font-serif: Georgia, 'Times New Roman', serif;
+html,
+body {
+  background: #ffffff;
+  color-scheme: light;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The same focus ring everywhere, for keyboard users only. */
+:focus-visible {
+  outline: 2px solid #112241 !important;
+  outline-offset: 2px;
+}
+
+/* On navy the ring is amber, and inside the edge so the scrolling nav bar does not cut it off. */
+[data-surface='navy'] :focus-visible {
+  outline-color: #ffb13d !important;
+  outline-offset: -3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* The switch is only 20px high. This grows the invisible control that takes the taps to 44px, not its looks. */
+@media (max-width: 1023px) {
+  input[role='switch'] {
+    top: -12px !important;
+    height: 44px !important;
+  }
 }

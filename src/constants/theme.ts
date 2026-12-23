@@ -1,65 +1,74 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
- */
-
 import '@/global.css';
 
-import { Platform } from 'react-native';
-
+/** SPX brand colours (from spxafrica.com) in a news layout. Light only. */
 export const Colors = {
-  light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
-  },
-  dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
-  },
+  primary: '#112241',
+  primaryPressed: '#1E3560',
+  /** For accents, or for text and icons on navy. Too light for text on white. */
+  accent: '#FFB13D',
+  /** Headlines and links while hovered. */
+  link: '#005594',
+  text: '#020817',
+  muted: '#56647A',
+  border: '#D5DCE6',
+  /** Darker than `border`, so form controls stand out enough to be seen. */
+  inputBorder: '#8291A7',
+  surface: '#F1F5F9',
+  background: '#FFFFFF',
+  destructive: '#EF4444',
+  /** Darker red for text and buttons, where #EF4444 is too light to read. */
+  destructiveStrong: '#B91C1C',
+  destructiveSurface: '#FEF2F2',
+  overlay: 'rgba(2, 8, 23, 0.55)',
+  onPrimary: '#FFFFFF',
+  /** Second line of text on navy. */
+  mutedOnPrimary: '#C3CDDC',
+  /** Hairlines on navy. */
+  borderOnPrimary: '#3A4D73',
+  /** Lighter shapes in the drawn topic pictures. */
+  artLow: '#1E3560',
+  artMid: '#3B5688',
+  artHigh: '#A9B9D3',
+  /** Changes in market figures. Always beside an arrow and a sign, never colour alone. */
+  up: '#0B6B3A',
+  down: '#B91C1C',
+  upOnPrimary: '#7ADBA5',
+  downOnPrimary: '#FFB0B0',
 } as const;
 
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
-
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
-  },
-});
-
-export const Spacing = {
-  half: 2,
-  one: 4,
-  two: 8,
-  three: 16,
-  four: 24,
-  five: 32,
-  six: 64,
+/** Fixed by Google's sign-in branding rules (light button). */
+export const GoogleBrand = {
+  fill: '#FFFFFF',
+  stroke: '#747775',
+  text: '#1F1F1F',
+  blue: '#4285F4',
+  red: '#EA4335',
+  yellow: '#FBBC05',
+  green: '#34A853',
 } as const;
 
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
-export const MaxContentWidth = 800;
+/** One family per weight, so never combine these with `fontWeight`. */
+export const Fonts = {
+  regular: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  semibold: 'Inter_600SemiBold',
+  bold: 'Inter_700Bold',
+} as const;
+
+export const Spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 64 } as const;
+export const Radius = 2;
+export const Layout = {
+  /** Leaves the clear space the CNBC Africa logo needs above and below it. */
+  masthead: 80,
+  mastheadPhone: 64,
+  wide: 1280,
+  player: 1040,
+  reading: 820,
+  form: 720,
+  narrow: 420,
+  rail: 340,
+  touch: 44,
+} as const;
+export const Breakpoints = { tablet: 640, desktop: 1024 } as const;
+
+export const APP_NAME = 'CNBC-SPX';

@@ -1,98 +1,51 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import type { Metadata } from 'expo-router/server';
+import { useCallback } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { HomeBlocks } from '@/components/home/home-blocks';
+import { Screen } from '@/components/screen';
+import { StateBlock } from '@/components/ui/notice';
+import { AppText } from '@/components/ui/text';
+import { APP_NAME } from '@/constants/theme';
+import { useLoad } from '@/hooks/use-load';
+import { api } from '@/lib/api';
+import type { Homepage } from '@/lib/types';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
+export function generateMetadata(): Metadata {
+  return { title: APP_NAME, openGraph: { title: APP_NAME, siteName: APP_NAME, type: 'website' } };
 }
 
+/** Nothing published yet, whatever parts are switched on. */
+const isEmpty = (home: Homepage) =>
+  !home.stage &&
+  !home.board.length &&
+  !home.topStory &&
+  !home.five.length &&
+  !home.start.length &&
+  !home.voices.length &&
+  !home.videos.length &&
+  home.topics.every(({ video, article, explainer }) => !video && !article && !explainer);
+
 export default function HomeScreen() {
+  const { status, data, error, retry } = useLoad(useCallback(() => api.getHomepage(), []));
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+    <Screen width="full">
+      {/* The page starts with a video, so its main heading is for screen readers only. */}
+      <View style={styles.hidden}>
+        <AppText level={1}>{APP_NAME}</AppText>
+      </View>
+      {status === 'loading' && <StateBlock loading />}
+      {status === 'error' && <StateBlock title="The homepage could not be loaded" message={error} onRetry={retry} />}
+      {status === 'ready' &&
+        (isEmpty(data) ? (
+          <StateBlock title="Nothing here yet" message="Published videos and stories will appear here." />
+        ) : (
+          <HomeBlocks home={data} />
+        ))}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
+  hidden: { position: 'absolute', width: 1, height: 1, overflow: 'hidden' },
 });
