@@ -24,10 +24,12 @@ body {
   }
 }
 
-/* The switch is only 20px high. This grows the invisible control that takes the taps to 44px, not its looks. */
+/* The switch is only 40 x 20px. This grows the invisible control that takes the taps to 44px, not its looks. */
 @media (max-width: 1023px) {
   input[role='switch'] {
     top: -12px !important;
+    left: -2px !important;
+    width: 44px !important;
     height: 44px !important;
   }
 }

@@ -69,6 +69,13 @@ export const Layout = {
   rail: 340,
   touch: 44,
 } as const;
-export const Breakpoints = { tablet: 640, desktop: 1024 } as const;
+export const Breakpoints = {
+  /** Below this the header has no room for the "Log in" button beside the logos, so the menu shows it. */
+  logIn: 360,
+  tablet: 640,
+  desktop: 1024,
+  /** Height. Phones held sideways, and pages zoomed in a lot: bars that stay in view would leave no room for the page. */
+  short: 480,
+} as const;
 
 export const APP_NAME = 'CNBC-SPX';

@@ -384,7 +384,7 @@ export function HomepageEditor({ initial }: { initial: HomepageState }) {
 const styles = StyleSheet.create({
   footer: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   status: { flexShrink: 1, borderLeftWidth: 4, borderLeftColor: Colors.accent, paddingLeft: 12 },
-  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', flexShrink: 1, gap: Spacing.sm },
   block: {
     flexDirection: 'row',
     flexWrap: 'wrap',

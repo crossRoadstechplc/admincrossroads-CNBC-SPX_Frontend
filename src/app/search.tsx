@@ -140,7 +140,7 @@ function Results({ query }: { query: string }) {
 
 const styles = StyleSheet.create({
   form: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  field: { flexGrow: 1, flexBasis: 280 },
+  field: { flexGrow: 1, flexShrink: 1, flexBasis: 280 },
   // Lines up with the box, below its label.
   button: { paddingTop: 26 },
   topics: { gap: 12 },

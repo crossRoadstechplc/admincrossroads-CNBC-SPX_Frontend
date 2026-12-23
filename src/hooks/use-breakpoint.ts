@@ -20,3 +20,10 @@ function subscribe(onChange: () => void) {
 export function useBreakpoint(): Breakpoint {
   return useSyncExternalStore(subscribe, current, () => 'phone');
 }
+
+const isShort = () => Dimensions.get('window').height < Breakpoints.short;
+
+/** True when the window is too low for parts that stay in view while the rest scrolls. */
+export function useShortWindow(): boolean {
+  return useSyncExternalStore(subscribe, isShort, () => false);
+}

@@ -8,6 +8,7 @@ import { SectionTitle } from '@/components/ui/section-title';
 import { AppText } from '@/components/ui/text';
 import { Colors, Layout, Radius, Spacing } from '@/constants/theme';
 import { plural } from '@/hooks/format';
+import { useShortWindow } from '@/hooks/use-breakpoint';
 import { usePaged } from '@/hooks/use-paged';
 import type { Page } from '@/lib/types';
 
@@ -46,6 +47,7 @@ export function PickDialog<T extends { id: string }>({ open, ...rest }: PickProp
 function PickList<T extends { id: string }>({ title, load, row, chosen, max, onPick, onRemove, onClose }: PickProps<T>) {
   const { items, status, error, hasMore, loadingMore, loadMore, reload } = usePaged(load);
   const [search, setSearch] = useState('');
+  const short = useShortWindow();
   const full = max !== undefined && chosen.length >= max;
   const shown = items
     .map((item) => ({ item, look: row(item) }))
@@ -62,23 +64,28 @@ function PickList<T extends { id: string }>({ title, load, row, chosen, max, onP
     if (max === undefined) onClose();
   }
 
+  const top = (
+    <View style={styles.top}>
+      <SectionTitle action={<Button label={max === undefined ? 'Cancel' : 'Done'} variant={max === undefined ? 'secondary' : 'primary'} compact onPress={onClose} />}>
+        {title}
+      </SectionTitle>
+      <Field label="Search" value={search} onChangeText={setSearch} autoFocus autoCorrect={false} />
+      <View aria-live="polite">
+        {max !== undefined && (
+          <AppText variant="small">
+            {chosen.length} of {max} chosen{full ? '. Remove one to choose another.' : ''}
+          </AppText>
+        )}
+      </View>
+    </View>
+  );
+
   return (
     <View style={styles.overlay}>
       <View style={styles.card}>
-        <View style={styles.top}>
-          <SectionTitle action={<Button label={max === undefined ? 'Cancel' : 'Done'} variant={max === undefined ? 'secondary' : 'primary'} compact onPress={onClose} />}>
-            {title}
-          </SectionTitle>
-          <Field label="Search" value={search} onChangeText={setSearch} autoFocus autoCorrect={false} />
-          <View aria-live="polite">
-            {max !== undefined && (
-              <AppText variant="small">
-                {chosen.length} of {max} chosen{full ? '. Remove one to choose another.' : ''}
-              </AppText>
-            )}
-          </View>
-        </View>
+        {!short && top}
         <ScrollView style={styles.scroll} contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
+          {short && top}
           {status === 'loading' && <StateBlock loading />}
           {status === 'error' && (
             <StateBlock title="The list could not be loaded" message={error ?? undefined} onRetry={() => void reload()} />

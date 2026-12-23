@@ -4,7 +4,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MENU } from '@/constants/menu';
-import { APP_NAME, Colors, Fonts, Layout, Spacing } from '@/constants/theme';
+import { APP_NAME, Breakpoints, Colors, Fonts, Layout, Spacing } from '@/constants/theme';
 import { errorMessage } from '@/hooks/errors';
 import { loginHref } from '@/hooks/safe-next';
 import { unsaved } from '@/hooks/unsaved';
@@ -43,6 +43,7 @@ export function AppHeader() {
   const pathname = usePathname();
   const router = useRouter();
   const phone = useBreakpoint() === 'phone';
+  const logInFits = useWindowDimensions().width >= Breakpoints.logIn;
   const { ready, account } = useSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -139,7 +140,7 @@ export function AppHeader() {
         </Link>
         {phone ? (
           <View style={styles.tools}>
-            {logIn}
+            {logInFits && logIn}
             <Link href="/search" replace={replace} onPress={follow('/search')} aria-label="Search" asChild>
               <IconButton icon="search" />
             </Link>
@@ -202,6 +203,7 @@ export function AppHeader() {
               {logOut}
             </View>
           )}
+          {!logInFits && logIn && <View style={styles.menuAccount}>{logIn}</View>}
         </PhoneMenu>
       )}
       <Dialog
@@ -226,9 +228,14 @@ function currentFor(href: string, pathname: string): 'page' | 'true' | undefined
 function TopicPanel({ pathname, follow, replace }: NavProps) {
   const { topics, failed, retry } = useTopics();
   const columns = useBreakpoint() === 'desktop' ? 3 : 2;
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   return (
     <View id={PANEL_ID} role="navigation" aria-label="News topics" style={styles.panel}>
-      <View style={styles.panelInner}>
+      {/* Scrolls when the window is too low for all the topics, as on a phone held sideways. */}
+      <ScrollView
+        style={[styles.panelScroll, { maxHeight: height - insets.top - Layout.masthead - Layout.touch }]}
+        contentContainerStyle={styles.panelInner}>
         {!topics && <MenuProblem failed={failed} retry={retry} />}
         {topics?.map((topic) => (
           <View key={topic.slug} style={{ width: `${100 / columns}%` }}>
@@ -241,7 +248,7 @@ function TopicPanel({ pathname, follow, replace }: NavProps) {
             </Link>
           </View>
         ))}
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -420,6 +427,7 @@ const styles = StyleSheet.create({
   linkHovered: { backgroundColor: Colors.primaryPressed },
   underline: { position: 'absolute', left: 12, right: 12, bottom: 0, height: 4, backgroundColor: Colors.accent },
   panel: { backgroundColor: Colors.background, borderBottomWidth: 1, borderBottomColor: Colors.border },
+  panelScroll: { flexGrow: 0 },
   panelInner: {
     width: '100%',
     maxWidth: Layout.wide,

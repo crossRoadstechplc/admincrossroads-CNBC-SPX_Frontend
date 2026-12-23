@@ -425,7 +425,7 @@ export function ArticleEditor({ article, kind, justSaved }: { article?: Article;
 const styles = StyleSheet.create({
   block: { gap: Spacing.md },
   labelled: { gap: 6 },
-  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', flexShrink: 1, gap: Spacing.sm },
   footer: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   status: { flexShrink: 1, borderLeftWidth: 4, borderLeftColor: Colors.accent, paddingLeft: 12 },
 });

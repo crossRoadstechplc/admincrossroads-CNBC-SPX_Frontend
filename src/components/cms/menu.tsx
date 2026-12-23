@@ -128,7 +128,8 @@ function MenuLink({
 const styles = StyleSheet.create({
   side: { width: 216, backgroundColor: Colors.primary, borderTopWidth: 1, borderTopColor: Colors.borderOnPrimary },
   sideList: { paddingVertical: Spacing.md, gap: Spacing.md },
-  top: { backgroundColor: Colors.primary, borderTopWidth: 1, borderTopColor: Colors.borderOnPrimary, zIndex: 5 },
+  // Gives way to the height of the window, so that the open list scrolls instead of running off the screen.
+  top: { flexShrink: 1, backgroundColor: Colors.primary, borderTopWidth: 1, borderTopColor: Colors.borderOnPrimary, zIndex: 5 },
   toggle: {
     minHeight: Layout.touch,
     paddingHorizontal: Spacing.md,

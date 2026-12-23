@@ -259,5 +259,5 @@ const styles = StyleSheet.create({
   main: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: Spacing.md, rowGap: Spacing.sm },
   text: { flexGrow: 1, flexShrink: 1, flexBasis: 230, gap: 3 },
   toggles: { flexGrow: 0, flexBasis: 180 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.sm },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', flexShrink: 1, alignItems: 'center', gap: Spacing.sm },
 });

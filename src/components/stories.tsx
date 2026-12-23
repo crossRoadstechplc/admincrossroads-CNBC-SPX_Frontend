@@ -213,7 +213,8 @@ const styles = StyleSheet.create({
   card: { gap: 12 },
   cardText: { gap: 6 },
   row: { flexDirection: 'row', gap: 14, paddingVertical: 12 },
-  rowPicture: { width: 112 },
+  // Smaller only on the narrowest phones, to leave room for the headline.
+  rowPicture: { width: '34%', maxWidth: 112 },
   rowPictureLarge: { width: 176 },
   rowText: { flex: 1, gap: 5 },
   ruled: { borderTopWidth: 1, borderTopColor: Colors.border },

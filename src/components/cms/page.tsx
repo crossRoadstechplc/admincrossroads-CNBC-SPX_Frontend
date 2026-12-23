@@ -6,6 +6,7 @@ import { PageTitle } from '@/components/page-title';
 import { SectionTitle } from '@/components/ui/section-title';
 import { AppText } from '@/components/ui/text';
 import { Colors, Layout, Spacing } from '@/constants/theme';
+import { useShortWindow } from '@/hooks/use-breakpoint';
 
 /** An admin page beside the menu: heading, one line of explanation, content, and a bar that stays in view. */
 export function CmsPage({
@@ -19,12 +20,18 @@ export function CmsPage({
   title: string;
   intro?: string;
   action?: ReactNode;
-  /** Stays at the bottom of the screen, for saving long forms. */
+  /** Stays at the bottom of the screen, for saving long forms. On low windows it comes after the form instead. */
   footer?: ReactNode;
   narrow?: boolean;
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const short = useShortWindow();
+  const bar = footer && (
+    <View role="region" aria-label="Save" style={[styles.footer, { paddingBottom: insets.bottom }]}>
+      <View style={styles.footerInner}>{footer}</View>
+    </View>
+  );
   return (
     <>
       <PageTitle>{title}</PageTitle>
@@ -41,12 +48,9 @@ export function CmsPage({
           </View>
           {children}
         </View>
+        {short && bar}
       </ScrollView>
-      {footer && (
-        <View role="region" aria-label="Save" style={[styles.footer, { paddingBottom: insets.bottom }]}>
-          <View style={styles.footerInner}>{footer}</View>
-        </View>
-      )}
+      {!short && bar}
     </>
   );
 }
