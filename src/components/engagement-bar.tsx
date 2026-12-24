@@ -10,13 +10,22 @@ import { api } from '@/lib/api';
 import { Button } from './ui/button';
 import { Icon } from './ui/icon';
 import { Notice } from './ui/notice';
+import { Views } from './ui/views';
 
-/** Likes and shares of a video or an article. `path` is the page's own address. */
+/** Likes, shares and views of a video, or likes and shares of an article. `path` is the page's own address. */
 export function EngagementBar({
   content,
   path,
 }: {
-  content: { id: string; title: string; likeCount: number; shareCount: number; youtubeId: string | null };
+  content: {
+    id: string;
+    title: string;
+    likeCount: number;
+    shareCount: number;
+    /** Videos only. */
+    viewCount?: number;
+    youtubeId: string | null;
+  };
   path: string;
 }) {
   const [like, setLike] = useState({ liked: false, count: content.likeCount });
@@ -107,6 +116,7 @@ export function EngagementBar({
           disabled={sharing}
           onPress={share}
         />
+        <Views count={content.viewCount} variant="label" />
       </View>
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
     </View>
@@ -121,5 +131,5 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderColor: Colors.border,
   },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: Spacing.sm, rowGap: Spacing.sm },
 });

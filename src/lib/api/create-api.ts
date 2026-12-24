@@ -438,6 +438,7 @@ export function createApi(getClient: () => SupabaseClient, getConnection: () => 
     adminCountSamples: onlyInExpress,
     adminDeleteSamples: onlyInExpress,
     getBankRates: onlyInExpress,
+    recordView: onlyInExpress,
     adminGetRatesFeed: onlyInExpress,
     adminRefreshRates: onlyInExpress,
     adminListMembers: onlyInExpress,

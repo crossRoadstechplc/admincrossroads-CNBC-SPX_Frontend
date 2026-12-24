@@ -57,9 +57,12 @@ function playerPage(id: string): string {
     if (asking) {
       clearInterval(asking); asking = null;
       ask({ event: 'command', func: 'addEventListener', args: ['onError'] });
+      ask({ event: 'command', func: 'addEventListener', args: ['onStateChange'] });
       tell({ type: 'ready' });
     }
     if (data.event === 'onError') tell({ type: 'error', code: Number(data.info) });
+    // 1 is YouTube's number for a video that is playing.
+    if (data.event === 'onStateChange' && data.info === 1) tell({ type: 'playing' });
   });
   var onFullscreen = function () {
     tell({ type: 'fullscreen', on: Boolean(document.fullscreenElement || document.webkitFullscreenElement) });
@@ -72,15 +75,42 @@ function playerPage(id: string): string {
 }
 
 /** Plays inside the app with YouTube's own player, controls and logo. */
-export function YouTubePlayer({ videoId, title }: { videoId: string; title: string }) {
+export function YouTubePlayer({
+  videoId,
+  title,
+  onPlaying,
+}: {
+  videoId: string;
+  title: string;
+  /** Called each time it starts to play. */
+  onPlaying?: () => void;
+}) {
   const id = parseYouTubeId(videoId) === videoId ? videoId : null;
   const [attempt, setAttempt] = useState(0);
   if (!id) return <Notice tone="error">This video cannot be played because its YouTube link is not valid.</Notice>;
   // A new video, or a retry, starts from scratch.
-  return <Player key={`${id}:${attempt}`} id={id} title={title} onRetry={() => setAttempt((n) => n + 1)} />;
+  return (
+    <Player
+      key={`${id}:${attempt}`}
+      id={id}
+      title={title}
+      onPlaying={onPlaying}
+      onRetry={() => setAttempt((n) => n + 1)}
+    />
+  );
 }
 
-function Player({ id, title, onRetry }: { id: string; title: string; onRetry: () => void }) {
+function Player({
+  id,
+  title,
+  onPlaying,
+  onRetry,
+}: {
+  id: string;
+  title: string;
+  onPlaying?: () => void;
+  onRetry: () => void;
+}) {
   const web = useRef<WebView<object>>(null);
   const [state, setState] = useState<'starting' | 'ready' | 'failed'>('starting');
   const [problem, setProblem] = useState<string | null>(null);
@@ -125,6 +155,7 @@ function Player({ id, title, onRetry }: { id: string; title: string; onRetry: ()
     }
     if (message.type === 'ready') setState('ready');
     else if (message.type === 'error') setProblem(describe(Number(message.code)));
+    else if (message.type === 'playing') onPlaying?.();
     else if (message.type === 'fullscreen') setFullscreen(message.on === true);
   }
 

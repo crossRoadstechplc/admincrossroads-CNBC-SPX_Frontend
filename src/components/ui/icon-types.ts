@@ -3,6 +3,7 @@ export interface IconProps {
     | 'heart'
     | 'heart-filled'
     | 'share'
+    | 'eye'
     | 'play'
     | 'pause'
     | 'sound'

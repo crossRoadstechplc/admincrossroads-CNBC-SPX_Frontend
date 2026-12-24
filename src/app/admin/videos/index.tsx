@@ -18,6 +18,7 @@ import { Button, LinkButton } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { Notice, StateBlock } from '@/components/ui/notice';
 import { AppText } from '@/components/ui/text';
+import { Views } from '@/components/ui/views';
 import { VisibilitySwitch } from '@/components/visibility-switch';
 import { YouTubeConnectionPanel } from '@/components/youtube-connection-panel';
 import { APP_NAME, Colors, Spacing } from '@/constants/theme';
@@ -186,10 +187,13 @@ function Row({
           <AppText variant="meta">
             {content.source === 'youtube' ? 'YouTube' : 'Uploaded'} · {formatDate(content.createdAt)}
           </AppText>
-          <AppText variant="meta">
-            {plural(content.likeCount, 'like')} · {plural(content.shareCount, 'share')} ·{' '}
-            {plural(content.commentCount, 'comment')}
-          </AppText>
+          <View style={styles.counts}>
+            <AppText variant="meta" style={styles.shrink}>
+              {plural(content.likeCount, 'like')} · {plural(content.shareCount, 'share')} ·{' '}
+              {plural(content.commentCount, 'comment')}
+            </AppText>
+            <Views count={content.viewCount} />
+          </View>
           <ItemTags isSample={content.isSample} />
           {!hasTranscript(content.transcript) && (
             <AppText variant="label" color={Colors.destructiveStrong}>
@@ -244,5 +248,7 @@ const styles = StyleSheet.create({
   rowMain: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
   thumbnail: { width: 112 },
   rowText: { flexGrow: 1, flexShrink: 1, flexBasis: 160, gap: 2 },
+  counts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: Spacing.sm },
+  shrink: { flexShrink: 1 },
   rowActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.sm },
 });

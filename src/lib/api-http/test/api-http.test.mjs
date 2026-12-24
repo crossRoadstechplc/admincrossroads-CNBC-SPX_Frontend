@@ -47,7 +47,7 @@ const rejects = (promise, code, message = /./) =>
 const input = (over = {}) => ({
   title: 'T', caption: 'c', synopsis: 's', transcript: 't', source: 'youtube', youtubeId: 'aqz-KE-bpKQ', videoPath: null, visibility: 'public', ...over });
 const CONTENT = ['caption', 'commentCount', 'createdAt', 'id', 'isSample', 'likeCount', 'publishedAt', 'shareCount', 'source', 'synopsis', 'title',
-  'topic', 'transcript', 'videoPath', 'visibility', 'youtubeId'];
+  'topic', 'transcript', 'videoPath', 'viewCount', 'visibility', 'youtubeId'];
 
 test('sessions and auth changes', async () => {
   const api = device();
@@ -96,6 +96,8 @@ test('every content, engagement and moderation method', async () => {
   await rejects(visitor.setLiked(item.id, true), 'unauthorized');
   await rejects(visitor.addComment(item.id, 'x'), 'unauthorized');
   assert.deepEqual(await visitor.recordShare(item.id), { shareCount: 1 });
+  assert.equal(await visitor.recordView(item.id), undefined);
+  assert.equal((await visitor.getPublicContent(item.id)).viewCount, 1);
   assert.equal(visitor.token(), null);
   assert.deepEqual(await reader.setLiked(item.id, true), { liked: true, likeCount: 1 });
   assert.equal(await reader.hasLiked(item.id), true);

@@ -21,6 +21,8 @@ export interface Content {
   visibility: Visibility;
   likeCount: number;
   shareCount: number;
+  /** Times it was played on our own site and apps, not on YouTube. Missing on an older server. */
+  viewCount?: number;
   commentCount: number;
   createdAt: string;
   publishedAt: string | null;
@@ -380,6 +382,8 @@ export interface Api {
   hasLiked(contentId: string): Promise<boolean>;
   setLiked(contentId: string, liked: boolean): Promise<{ liked: boolean; likeCount: number }>;
   recordShare(contentId: string): Promise<{ shareCount: number }>;
+  /** Call when a public video starts to play. Needs no account. The server counts a repeat within 30 minutes only once. */
+  recordView(contentId: string): Promise<void>;
   listComments(contentId: string, cursor?: string): Promise<Page<Comment>>;
   addComment(contentId: string, body: string): Promise<Comment>;
   deleteOwnComment(commentId: string): Promise<void>;

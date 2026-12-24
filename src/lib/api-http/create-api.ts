@@ -168,6 +168,7 @@ export function createApi(getBaseUrl: () => string, tokens: TokenStore): Api {
     hasLiked: async (contentId) => (await request<{ liked: boolean }>('GET', `/api/content/${id(contentId)}/like`)).liked,
     setLiked: (contentId, liked) => request('PUT', `/api/content/${id(contentId)}/like`, { liked }),
     recordShare: (contentId) => request('POST', `/api/content/${id(contentId)}/shares`),
+    recordView: (contentId) => request('POST', `/api/content/${id(contentId)}/views`),
     listComments: (contentId, cursor) =>
       request<Page<Comment>>('GET', withCursor(`/api/content/${id(contentId)}/comments`, cursor)),
     addComment: (contentId, body) => request<Comment>('POST', `/api/content/${id(contentId)}/comments`, { body }),

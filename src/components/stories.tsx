@@ -11,6 +11,7 @@ import { Picture } from './thumbnail';
 import { HoverLink } from './ui/hover-link';
 import { SampleTag } from './ui/sample-tag';
 import { AppText } from './ui/text';
+import { Views } from './ui/views';
 
 const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
 
@@ -31,6 +32,8 @@ export interface Story {
   isSample: boolean;
   /** Such as the date and the reading time. */
   facts: string[];
+  /** Not set when there are none, so that a new video does not look ignored. */
+  views?: number;
 }
 
 function counts(item: { likeCount: number; commentCount: number }): string[] {
@@ -50,6 +53,7 @@ export function videoStory(video: Content): Story {
     picture: { imageUrl: null, alt: '', youtubeId: video.source === 'youtube' ? video.youtubeId : null, video: true },
     isSample: video.isSample,
     facts: [formatDate(video.publishedAt ?? video.createdAt), ...counts(video)],
+    views: video.viewCount || undefined,
   };
 }
 
@@ -200,6 +204,7 @@ export function Facts({ story, onNavy }: { story: Story; onNavy?: boolean }) {
       <AppText variant="meta" color={onNavy ? Colors.mutedOnPrimary : undefined} style={styles.factsText}>
         {text}
       </AppText>
+      <Views count={story.views} color={onNavy ? Colors.mutedOnPrimary : undefined} />
     </View>
   );
 }

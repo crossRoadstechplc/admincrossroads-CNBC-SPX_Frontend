@@ -39,7 +39,9 @@ export default function PrivacyScreen() {
             block.
           </>
           <>
-            Shares are only counted. We do not keep a record of who shared what. To limit abuse, we count how often an account has
+            Shares and video views are only counted. We do not keep a record of who shared or watched what. To count a person only
+            once, the server remembers a scrambled code for about 30 minutes, in memory only. The code is made from the network
+            address or the account, and the type of browser. To limit abuse, we count how often an account has
             recently liked, commented, shared or reported.
           </>
           <>

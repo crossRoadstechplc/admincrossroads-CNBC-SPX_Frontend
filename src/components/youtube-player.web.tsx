@@ -7,6 +7,8 @@ import { parseYouTubeId } from '@/lib/youtube';
 import { Notice } from './ui/notice';
 
 const PLAYER_ORIGIN = 'https://www.youtube-nocookie.com';
+/** YouTube's number for a video that is playing. */
+const PLAYING = 1;
 
 function describe(code: number): string {
   // YouTube sends 150 both for missing videos and for ones that may not be embedded.
@@ -17,10 +19,24 @@ function describe(code: number): string {
 }
 
 /** Plays inside the page. Only a validated video ID ever reaches the address. */
-export function YouTubePlayer({ videoId, title }: { videoId: string; title: string }) {
+export function YouTubePlayer({
+  videoId,
+  title,
+  onPlaying,
+}: {
+  videoId: string;
+  title: string;
+  /** Called each time it starts to play. */
+  onPlaying?: () => void;
+}) {
   const id = parseYouTubeId(videoId) === videoId ? videoId : null;
   const frame = useRef<HTMLIFrameElement>(null);
   const [problem, setProblem] = useState<{ id: string; text: string } | null>(null);
+
+  const playing = useRef(onPlaying);
+  useEffect(() => {
+    playing.current = onPlaying;
+  });
 
   useEffect(() => {
     if (!id) return;
@@ -30,6 +46,7 @@ export function YouTubePlayer({ videoId, title }: { videoId: string; title: stri
       try {
         const data = JSON.parse(event.data) as { event?: string; info?: unknown };
         if (data.event === 'onError') setProblem({ id: id!, text: describe(Number(data.info)) });
+        else if (data.event === 'onStateChange' && data.info === PLAYING) playing.current?.();
       } catch {
         // Not a player message.
       }
@@ -38,14 +55,16 @@ export function YouTubePlayer({ videoId, title }: { videoId: string; title: stri
     return () => window.removeEventListener('message', onMessage);
   }, [id]);
 
-  /** Asks the player to tell us about errors. YouTube shows its own message too if this ever stops working. */
+  /** Asks the player to tell us about errors and about playing. YouTube shows its own message about errors too. */
   function listen() {
     const target = frame.current?.contentWindow;
     target?.postMessage(JSON.stringify({ event: 'listening', id, channel: 'widget' }), PLAYER_ORIGIN);
-    target?.postMessage(
-      JSON.stringify({ event: 'command', func: 'addEventListener', args: ['onError'], id, channel: 'widget' }),
-      PLAYER_ORIGIN,
-    );
+    for (const name of ['onError', 'onStateChange']) {
+      target?.postMessage(
+        JSON.stringify({ event: 'command', func: 'addEventListener', args: [name], id, channel: 'widget' }),
+        PLAYER_ORIGIN,
+      );
+    }
   }
 
   if (!id) return <Notice tone="error">This video cannot be played because its YouTube link is not valid.</Notice>;

@@ -6,6 +6,7 @@ const NAMES: Record<IconProps['name'], SymbolViewProps['name']> = {
   heart: { ios: 'heart', android: 'favorite', web: 'favorite' },
   'heart-filled': { ios: 'heart.fill', android: 'favorite', web: 'favorite' },
   share: { ios: 'square.and.arrow.up', android: 'share', web: 'share' },
+  eye: { ios: 'eye', android: 'visibility', web: 'visibility' },
   play: { ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' },
   pause: { ios: 'pause.fill', android: 'pause', web: 'pause' },
   sound: { ios: 'speaker.wave.2.fill', android: 'volume_up', web: 'volume_up' },

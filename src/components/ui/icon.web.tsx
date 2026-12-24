@@ -15,6 +15,9 @@ export function Icon({ name, size = 18, color, flipped }: IconProps) {
       {name === 'heart' && <path d={HEART} {...line} />}
       {name === 'heart-filled' && <path d={HEART} {...line} fill={color} />}
       {name === 'share' && <path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 12v8h14v-8" {...line} />}
+      {name === 'eye' && (
+        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" {...line} />
+      )}
       {name === 'play' && <path d="M8 5v14l11-7z" fill={color} />}
       {name === 'pause' && <path d="M7 5h4v14H7zM13 5h4v14h-4z" fill={color} />}
       {(name === 'sound' || name === 'muted') && <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill={color} />}
