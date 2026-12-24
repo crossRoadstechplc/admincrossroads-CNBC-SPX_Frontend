@@ -9,6 +9,7 @@ import { useYouTubeConnection } from '@/hooks/use-youtube-connection';
 import { api } from '@/lib/api';
 import type { YouTubeConnection } from '@/lib/types';
 
+import { Panel } from './cms/panel';
 import { Button } from './ui/button';
 import { Dialog } from './ui/dialog';
 import { Notice } from './ui/notice';
@@ -28,6 +29,13 @@ function describe({ status, channelTitle, connectedAt }: YouTubeConnection): str
       return 'Not connected. The channel’s owner has to approve once.';
   }
 }
+
+const SHORT = {
+  connected: 'Connected',
+  expired: 'Approval ended',
+  off: 'Off',
+  not_connected: 'Not connected',
+} as const satisfies Record<YouTubeConnection['status'], string>;
 
 /** Lets an admin ask the YouTube channel's owner for access to captions. */
 export function YouTubeConnectionPanel() {
@@ -104,106 +112,112 @@ export function YouTubeConnectionPanel() {
 
   const status = connection?.status;
   const canInvite = status === 'not_connected' || status === 'expired';
+  const wrong =
+    status === 'expired'
+      ? SHORT.expired
+      : checkError
+        ? 'Could not be checked'
+        : message?.tone === 'error'
+          ? 'Last action failed'
+          : null;
+  const short = !status
+    ? 'Checking'
+    : status === 'connected' && connection?.channelTitle
+      ? `Connected to ${connection.channelTitle}`
+      : SHORT[status];
   return (
-    <View ref={box} tabIndex={-1} role="group" aria-label="Transcripts from YouTube" style={styles.panel}>
-      <View style={styles.row}>
-        <View style={styles.text}>
-          <AppText variant="headlineSmall" level={2}>
-            Transcripts from YouTube
-          </AppText>
-          <View aria-live="polite">
-            <AppText variant="small">
-              {connection ? describe(connection) : checkError ? 'The connection could not be checked.' : 'Checking the connection.'}
-            </AppText>
+    <Panel name="youtube-connection" title="Transcripts from YouTube" status={wrong ?? short} problem={Boolean(wrong)}>
+      <View ref={box} tabIndex={-1} style={styles.inside}>
+        <View style={styles.row}>
+          <View style={styles.text}>
+            <View aria-live="polite">
+              <AppText variant="small">
+                {connection ? describe(connection) : checkError ? 'The connection could not be checked.' : 'Checking the connection.'}
+              </AppText>
+            </View>
+          </View>
+          <View style={styles.actions}>
+            <Button
+              label="Check again"
+              variant="secondary"
+              compact
+              aria-label="Check the YouTube connection again"
+              loading={working === 'check'}
+              disabled={working !== null}
+              onPress={() => void check()}
+            />
+            {canInvite && (
+              <Button
+                label={invite ? 'Create a new link' : 'Create approval link'}
+                compact
+                loading={working === 'invite'}
+                disabled={working !== null}
+                onPress={() => void createInvite()}
+              />
+            )}
+            {status === 'connected' && (
+              <Button
+                label="Disconnect"
+                variant="ghost"
+                compact
+                aria-label="Disconnect YouTube"
+                disabled={working !== null}
+                onPress={() => setConfirming(true)}
+              />
+            )}
           </View>
         </View>
-        <View style={styles.actions}>
-          <Button
-            label="Check again"
-            variant="secondary"
-            compact
-            aria-label="Check the YouTube connection again"
-            loading={working === 'check'}
-            disabled={working !== null}
-            onPress={() => void check()}
-          />
-          {canInvite && (
-            <Button
-              label={invite ? 'Create a new link' : 'Create approval link'}
-              compact
-              loading={working === 'invite'}
-              disabled={working !== null}
-              onPress={() => void createInvite()}
-            />
-          )}
-          {status === 'connected' && (
-            <Button
-              label="Disconnect"
-              variant="ghost"
-              compact
-              aria-label="Disconnect YouTube"
-              disabled={working !== null}
-              onPress={() => setConfirming(true)}
-            />
-          )}
-        </View>
-      </View>
-      {canInvite && (
-        <View aria-live="polite" style={styles.invite}>
-          {invite && (
-            <>
-              <AppText variant="label">Approval link, valid until {formatDate(invite.expiresAt)}</AppText>
-              <View style={styles.row}>
-                <AppText variant="small" color={Colors.text} selectable style={styles.link}>
-                  {invite.url}
-                </AppText>
-                <Button label={SEND_LINK_LABEL} variant="secondary" compact onPress={() => void send(invite.url)} />
-              </View>
-            </>
-          )}
-          <AppText variant="small">
-            Send the link privately to the channel’s owner, who opens it and approves on Google’s page. It works once, and
-            a new link cancels the old one.
-          </AppText>
-        </View>
-      )}
-      <View aria-live="polite">
-        {(message || checkError) && (
-          <Notice tone={message?.tone ?? 'error'} announce={false}>
-            {message?.text ?? checkError}
-          </Notice>
+        {canInvite && (
+          <View aria-live="polite" style={styles.invite}>
+            {invite && (
+              <>
+                <AppText variant="label">Approval link, valid until {formatDate(invite.expiresAt)}</AppText>
+                <View style={styles.row}>
+                  <AppText variant="small" color={Colors.text} selectable style={styles.link}>
+                    {invite.url}
+                  </AppText>
+                  <Button label={SEND_LINK_LABEL} variant="secondary" compact onPress={() => void send(invite.url)} />
+                </View>
+              </>
+            )}
+            <AppText variant="small">
+              Send the link privately to the channel’s owner, who opens it and approves on Google’s page. It works once, and
+              a new link cancels the old one.
+            </AppText>
+          </View>
         )}
+        <View aria-live="polite">
+          {(message || checkError) && (
+            <Notice tone={message?.tone ?? 'error'} announce={false}>
+              {message?.text ?? checkError}
+            </Notice>
+          )}
+        </View>
+        <Dialog
+          open={confirming}
+          title="Disconnect YouTube?"
+          message="Transcripts can no longer be fetched until the channel’s owner approves again. Saved transcripts stay."
+          confirmLabel="Disconnect"
+          danger
+          busy={working === 'disconnect'}
+          error={disconnectError}
+          onConfirm={() => void disconnect()}
+          onClose={() => {
+            setConfirming(false);
+            setDisconnectError(null);
+          }}
+          onClosed={() => {
+            // The Disconnect button that had the focus is gone after a success.
+            if (status !== 'connected') box.current?.focus();
+          }}
+        />
       </View>
-      <Dialog
-        open={confirming}
-        title="Disconnect YouTube?"
-        message="Transcripts can no longer be fetched until the channel’s owner approves again. Saved transcripts stay."
-        confirmLabel="Disconnect"
-        danger
-        busy={working === 'disconnect'}
-        error={disconnectError}
-        onConfirm={() => void disconnect()}
-        onClose={() => {
-          setConfirming(false);
-          setDisconnectError(null);
-        }}
-        onClosed={() => {
-          // The Disconnect button that had the focus is gone after a success.
-          if (status !== 'connected') box.current?.focus();
-        }}
-      />
-    </View>
+    </Panel>
   );
 }
 
 const styles = StyleSheet.create({
-  panel: {
-    gap: Spacing.sm,
-    paddingVertical: 12,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: Colors.border,
-  },
+  inside: { gap: Spacing.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
   text: { flexGrow: 1, flexShrink: 1, flexBasis: 240, gap: 2 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.sm },

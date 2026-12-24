@@ -2,6 +2,14 @@ import type { Page } from '@/lib/types';
 
 const two = (n: number) => String(n).padStart(2, '0');
 
+/** Only the time for today, otherwise the date too. For short lines about the last check. */
+export function formatRecent(iso: string): string {
+  const date = new Date(iso);
+  return date.toDateString() === new Date().toDateString()
+    ? date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+    : formatDateTime(iso);
+}
+
 export function formatDateTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';

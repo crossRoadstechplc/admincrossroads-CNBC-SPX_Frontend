@@ -57,7 +57,7 @@ test('sessions and auth changes', async () => {
   const email = `test-${randomUUID()}@local.test`;
   assert.deepEqual(await api.signUp({ email, password: 'long-enough-1', displayName: ' Grace ' }), { needsEmailConfirmation: false });
   const me = await api.getCurrentUser();
-  assert.deepEqual(me, { id: me.id, isGuest: false, isAdmin: false, displayName: 'Grace', email });
+  assert.deepEqual(me, { id: me.id, isGuest: false, isAdmin: false, isSuperAdmin: false, displayName: 'Grace', email });
   await new Promise((r) => setTimeout(r, 200));
   assert.equal(seen.at(-1).displayName, 'Grace');
   await api.signOut();
@@ -230,6 +230,28 @@ test('exchange rates', async () => {
   const dollar = (await visitor.listFigures()).find((f) => f.automatic);
   assert.deepEqual([dollar.name, dollar.value], ['US dollar', 160.997]);
   await rejects(admin.adminDeleteFigure(dollar.id), 'invalid', /hide it/);
+});
+
+test('members are for superadmins', async () => {
+  const [admin, reader] = await Promise.all([member('Plain admin', true), member('Reader 6')]);
+  await rejects(admin.adminListMembers(), 'forbidden');
+  await rejects(device().adminListMembers(), 'unauthorized');
+  const boss = await member('Boss', true);
+  const { id } = await boss.getCurrentUser();
+  execFileSync(process.execPath, ['--input-type=module', '-e', `
+    import pg from 'pg'; const c = new pg.Client('${DATABASE}'); await c.connect();
+    await c.query('update profiles set is_superadmin = true where id = $1', ['${id}']); await c.end();`], { cwd: 'server' });
+  assert.equal((await boss.getCurrentUser()).isSuperAdmin, true);
+  const readerId = (await reader.getCurrentUser()).id;
+  const { items, nextCursor } = await boss.adminListMembers({ search: 'Reader 6', filter: 'all' });
+  assert.deepEqual([items.map((m) => [m.id, m.role, m.logins, m.isBanned]), nextCursor], [[[readerId, 'member', ['password'], false]], null]);
+  assert.ok((await boss.adminListMembers()).items.length >= 3);
+  assert.equal((await boss.adminSetMemberAdmin(readerId, true)).role, 'admin');
+  await rejects(boss.adminDeleteMember(readerId), 'invalid', /admin role/);
+  await boss.adminSetMemberAdmin(readerId, false);
+  assert.equal((await boss.adminSetMemberBanned(readerId, true)).isBanned, true);
+  assert.equal(await boss.adminDeleteMember(readerId), undefined);
+  assert.equal(await reader.getCurrentUser(), null);
 });
 
 test('new videos from YouTube', async () => {

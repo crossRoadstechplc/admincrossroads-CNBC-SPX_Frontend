@@ -51,7 +51,8 @@ export default function PrivacyScreen() {
 
       <Section title="What other people can see">
         <P>
-          Your display name and your comments are public. Your email address is not shown to other visitors.
+          Your display name and your comments are public. Your email address is not shown to other visitors. The site’s
+          administrators who manage accounts can see your name, email address and how you log in.
         </P>
       </Section>
 

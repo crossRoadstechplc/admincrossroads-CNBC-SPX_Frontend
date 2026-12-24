@@ -5,14 +5,15 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { AppText } from '@/components/ui/text';
-import { Colors, Spacing } from '@/constants/theme';
+import { Colors } from '@/constants/theme';
 import { errorMessage } from '@/hooks/errors';
 import { plural } from '@/hooks/format';
 import { api } from '@/lib/api';
 import { ApiError, type YouTubeFeedStatus } from '@/lib/types';
 
 import { Saved, Toggle } from './bits';
-import { formatDateTime } from './formats';
+import { formatDateTime, formatRecent } from './formats';
+import { Panel } from './panel';
 import { useAdminData } from './use-admin-data';
 
 /** `feed` is null on an older server, which does not know this address yet. */
@@ -110,13 +111,26 @@ export function YouTubeFeed({ onChecked }: { onChecked: () => void }) {
   const on = Boolean(feed?.available && feed.enabled);
   const position = wanted ?? on;
   if (data && !feed) return null;
+  const wrong = failed
+    ? 'Last action failed'
+    : on && feed?.problem
+      ? 'Last check failed'
+      : error && !feed
+        ? 'Could not be loaded'
+        : null;
+  const status = !feed
+    ? 'Loading'
+    : !feed.available
+      ? 'Not available on this server'
+      : !on
+        ? 'Off'
+        : feed.lastCheckedAt
+          ? `On, last check ${formatRecent(feed.lastCheckedAt)}`
+          : 'On, not checked yet';
   return (
-    <View role="region" aria-label="New videos from YouTube" style={styles.panel}>
+    <Panel name="youtube-feed" title="New videos from YouTube" status={wrong ?? status} problem={Boolean(wrong)}>
       <View style={styles.row}>
         <View style={styles.text}>
-          <AppText variant="headlineSmall" level={2}>
-            New videos from YouTube
-          </AppText>
           <AppText variant="small">{feed ? describe(feed) : error ? 'Not known right now.' : 'Loading the last check.'}</AppText>
           {feed && on && (
             <AppText variant="small">Last check: {feed.lastCheckedAt ? formatDateTime(feed.lastCheckedAt) : 'Never'}</AppText>
@@ -167,12 +181,11 @@ export function YouTubeFeed({ onChecked }: { onChecked: () => void }) {
           </View>
         </View>
       )}
-    </View>
+    </Panel>
   );
 }
 
 const styles = StyleSheet.create({
-  panel: { gap: Spacing.sm, padding: Spacing.md, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
   text: { flexGrow: 1, flexShrink: 1, flexBasis: 240, gap: 2 },
   // 44px high for touch: 20 of text and 12 on both sides.

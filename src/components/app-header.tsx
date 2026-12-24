@@ -1,4 +1,4 @@
-import { Link, usePathname, useRouter, type Href } from 'expo-router';
+import { usePathname, useRouter, type Href } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentProps, type ComponentRef, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,6 +18,7 @@ import { BrandLogo } from './brand-logo';
 import { SectionRule } from './ui/section-title';
 import { Button, LinkButton } from './ui/button';
 import { Dialog } from './ui/dialog';
+import { FollowLink } from './ui/follow-link';
 import { Icon } from './ui/icon';
 import type { IconProps } from './ui/icon-types';
 import { AppText } from './ui/text';
@@ -25,7 +26,7 @@ import { AppText } from './ui/text';
 type Follow = (href: Href) => (event: { preventDefault(): void }) => void;
 interface NavProps {
   pathname: string;
-  /** Runs before a link is followed. */
+  /** Runs before a link is followed. See FollowLink. */
   follow: Follow;
   replace: boolean;
 }
@@ -125,25 +126,25 @@ export function AppHeader() {
     <LinkButton href={loginHref(pathname)} label="Log in" compact />
   );
   const adminLink = account?.isAdmin && (
-    <Link href="/admin" replace={replace} onPress={follow('/admin')} asChild>
+    <FollowLink href="/admin" replace={replace} onFollow={follow('/admin')}>
       <Button label="Admin" variant="ghost" compact role="link" />
-    </Link>
+    </FollowLink>
   );
 
   return (
     <View ref={root} role="banner" style={[styles.header, { paddingTop: insets.top }]}>
       <View style={[styles.masthead, phone && styles.mastheadPhone]}>
-        <Link href="/" replace={replace} aria-label={`${APP_NAME} home`} onPress={follow('/')} asChild>
+        <FollowLink href="/" replace={replace} label={`${APP_NAME} home`} onFollow={follow('/')}>
           <Pressable style={styles.brand}>
             <BrandLogo />
           </Pressable>
-        </Link>
+        </FollowLink>
         {phone ? (
           <View style={styles.tools}>
             {logInFits && logIn}
-            <Link href="/search" replace={replace} onPress={follow('/search')} aria-label="Search" asChild>
+            <FollowLink href="/search" replace={replace} onFollow={follow('/search')} label="Search">
               <IconButton icon="search" />
-            </Link>
+            </FollowLink>
             <IconButton
               ref={opener}
               icon={open ? 'close' : 'menu'}
@@ -180,14 +181,14 @@ export function AppHeader() {
               onPress={toggle}
             />
             {MENU.map(({ href, label }) => (
-              <Link key={href} href={href} replace={replace} onPress={follow(href)} asChild>
+              <FollowLink key={href} href={href} replace={replace} onFollow={follow(href)}>
                 <NavItem label={label} current={currentFor(href, pathname)} />
-              </Link>
+              </FollowLink>
             ))}
             <View style={styles.push} />
-            <Link href="/search" replace={replace} onPress={follow('/search')} asChild>
+            <FollowLink href="/search" replace={replace} onFollow={follow('/search')}>
               <NavItem label="Search" icon="search" iconFirst current={currentFor('/search', pathname)} />
-            </Link>
+            </FollowLink>
           </View>
         </View>
       )}
@@ -239,13 +240,13 @@ function TopicPanel({ pathname, follow, replace }: NavProps) {
         {!topics && <MenuProblem failed={failed} retry={retry} />}
         {topics?.map((topic) => (
           <View key={topic.slug} style={{ width: `${100 / columns}%` }}>
-            <Link href={topicHref(topic)} replace={replace} onPress={follow(topicHref(topic))} asChild>
+            <FollowLink href={topicHref(topic)} replace={replace} onFollow={follow(topicHref(topic))}>
               <PanelLink
                 label={topic.name}
                 text={topic.intro}
                 current={pathname === `/topic/${topic.slug}` ? 'page' : undefined}
               />
-            </Link>
+            </FollowLink>
           </View>
         ))}
       </ScrollView>
@@ -269,22 +270,21 @@ function PhoneMenu({ pathname, follow, replace, children }: NavProps & { childre
         </AppText>
         {!topics && <MenuProblem failed={failed} retry={retry} />}
         {topics?.map((topic) => (
-          <Link
+          <FollowLink
             key={topic.slug}
             href={topicHref(topic)}
             replace={replace}
-            onPress={follow(topicHref(topic))}
-            asChild>
+            onFollow={follow(topicHref(topic))}>
             <PanelLink label={topic.name} row current={pathname === `/topic/${topic.slug}` ? 'page' : undefined} />
-          </Link>
+          </FollowLink>
         ))}
         <AppText variant="small" style={styles.menuTitle}>
           More
         </AppText>
         {MENU.map(({ href, label }) => (
-          <Link key={href} href={href} replace={replace} onPress={follow(href)} asChild>
+          <FollowLink key={href} href={href} replace={replace} onFollow={follow(href)}>
             <PanelLink label={label} row current={currentFor(href, pathname)} />
-          </Link>
+          </FollowLink>
         ))}
       </View>
     </ScrollView>
@@ -302,8 +302,6 @@ function MenuProblem({ failed, retry }: { failed: boolean; retry: () => void }) 
 
 type PressProps = ComponentProps<typeof Pressable>;
 const isActive = (state: { pressed: boolean }) => state.pressed || Boolean((state as { hovered?: boolean }).hovered);
-
-/* Link drops style functions given to its direct child, so the hover styles live one level down. */
 
 function NavItem({
   label,

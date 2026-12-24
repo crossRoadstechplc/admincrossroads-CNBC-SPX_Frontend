@@ -1,12 +1,16 @@
-import { Link, usePathname, useRouter, type Href } from 'expo-router';
-import { useState, type ComponentProps } from 'react';
+import { usePathname, useRouter, type Href } from 'expo-router';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { FollowLink } from '@/components/ui/follow-link';
 import { Icon } from '@/components/ui/icon';
 import { AppText } from '@/components/ui/text';
 import { Colors, Fonts, Layout, Spacing } from '@/constants/theme';
 import { unsaved } from '@/hooks/unsaved';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
+import { useSession } from '@/hooks/use-session';
+
+import { useFold } from './panel';
 
 const MENU = [
   { title: null, links: [{ href: '/admin', label: 'Overview' }] },
@@ -27,8 +31,18 @@ const MENU = [
       { href: '/admin/writers', label: 'Writers' },
     ],
   },
-  { title: 'Readers', links: [{ href: '/admin/moderation', label: 'Reported comments' }] },
-] as const satisfies readonly { title: string | null; links: readonly { href: Href; label: string }[] }[];
+  {
+    title: 'Readers',
+    links: [
+      { href: '/admin/moderation', label: 'Reported comments' },
+      { href: '/admin/users', label: 'Users', superAdmin: true },
+    ],
+  },
+] as const satisfies readonly {
+  title: string | null;
+  /** `superAdmin`: only they see it. */
+  links: readonly { href: Href; label: string; superAdmin?: true }[];
+}[];
 
 const isCurrent = (pathname: string, href: string) =>
   href === '/admin' ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
@@ -38,6 +52,7 @@ export function CmsMenu() {
   const desktop = useBreakpoint() === 'desktop';
   const pathname = usePathname();
   const router = useRouter();
+  const superAdmin = Boolean(useSession().account?.isSuperAdmin);
   const [openAt, setOpenAt] = useState<string | null>(null);
   // Tied to the page it was opened on, so following a link closes it.
   const open = openAt === pathname;
@@ -53,20 +68,21 @@ export function CmsMenu() {
     if (href !== pathname) unsaved.ask(() => router.replace(href));
   }
 
-  const list = MENU.map((group) => (
-    <View key={group.title ?? 'top'} style={styles.group}>
-      {group.title && (
-        <AppText variant="meta" color={Colors.mutedOnPrimary} style={styles.groupTitle}>
-          {group.title}
-        </AppText>
-      )}
-      {group.links.map(({ href, label }) => (
-        <Link key={href} href={href} replace={inside} onPress={(event) => follow(event, href)} asChild>
+  const list = MENU.map((group) => {
+    const shown = group.links
+      .filter((link) => superAdmin || !('superAdmin' in link))
+      .map(({ href, label }) => (
+        <FollowLink key={href} href={href} replace={inside} onFollow={(event) => follow(event, href)}>
           <MenuLink label={label} current={!isCurrent(pathname, href) ? undefined : href === pathname ? 'page' : 'true'} />
-        </Link>
-      ))}
-    </View>
-  ));
+        </FollowLink>
+      ));
+    if (!group.title) return <View key="top">{shown}</View>;
+    return (
+      <Group key={group.title} title={group.title} current={group.links.some(({ href }) => isCurrent(pathname, href))}>
+        {shown}
+      </Group>
+    );
+  });
 
   // Read by global.css for the focus ring. dataSet is web only and missing from React Native's types.
   const onNavy = { dataSet: { surface: 'navy' } };
@@ -102,7 +118,36 @@ export function CmsMenu() {
   );
 }
 
-/** Link drops style functions given to its direct child, so the hover style lives one level down. */
+/** Opens and closes with its title. The group of the current page always stays open. */
+function Group({ title, current, children }: { title: string; current: boolean; children: ReactNode }) {
+  const { open, button, body } = useFold(`menu-${title.toLowerCase().replaceAll(' ', '-')}`, true, current);
+  const [over, setOver] = useState(false);
+  const name = (
+    <AppText variant="meta" color={Colors.mutedOnPrimary} style={styles.groupText}>
+      {title}
+    </AppText>
+  );
+  return (
+    <View>
+      {current ? (
+        <View style={styles.groupTitle}>{name}</View>
+      ) : (
+        <Pressable
+          {...button}
+          onHoverIn={() => setOver(true)}
+          onHoverOut={() => setOver(false)}
+          style={[styles.groupTitle, over && styles.linkOn]}>
+          {name}
+          <Icon name="chevron" size={16} color={Colors.mutedOnPrimary} flipped={open} />
+        </Pressable>
+      )}
+      <View nativeID={body.nativeID} style={[styles.group, body.style]}>
+        {children}
+      </View>
+    </View>
+  );
+}
+
 function MenuLink({
   label,
   current,
@@ -127,7 +172,7 @@ function MenuLink({
 
 const styles = StyleSheet.create({
   side: { width: 216, backgroundColor: Colors.primary, borderTopWidth: 1, borderTopColor: Colors.borderOnPrimary },
-  sideList: { paddingVertical: Spacing.md, gap: Spacing.md },
+  sideList: { paddingVertical: Spacing.md, gap: Spacing.sm },
   // Gives way to the height of the window, so that the open list scrolls instead of running off the screen.
   top: { flexShrink: 1, backgroundColor: Colors.primary, borderTopWidth: 1, borderTopColor: Colors.borderOnPrimary, zIndex: 5 },
   toggle: {
@@ -141,7 +186,14 @@ const styles = StyleSheet.create({
   sheet: { maxHeight: 460, borderTopWidth: 1, borderTopColor: Colors.borderOnPrimary },
   sheetList: { paddingVertical: Spacing.sm, gap: Spacing.sm },
   group: { gap: 2 },
-  groupTitle: { paddingHorizontal: Spacing.md, paddingBottom: Spacing.xs, fontFamily: Fonts.semibold },
+  groupTitle: {
+    minHeight: Layout.touch,
+    paddingHorizontal: Spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  groupText: { fontFamily: Fonts.semibold },
   link: {
     minHeight: Layout.touch,
     paddingHorizontal: Spacing.md - 4,

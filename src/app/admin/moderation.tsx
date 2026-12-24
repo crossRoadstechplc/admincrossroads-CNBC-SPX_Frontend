@@ -132,7 +132,7 @@ function ReportCard({
       <Dialog
         open={confirming}
         title={`Ban ${comment.authorName}?`}
-        message="They will not be able to comment on any video or article. There is no button to undo this here."
+        message="They will not be able to comment on any video or article. A superadmin can undo this under Users."
         confirmLabel="Ban author"
         danger
         busy={working === 'ban'}

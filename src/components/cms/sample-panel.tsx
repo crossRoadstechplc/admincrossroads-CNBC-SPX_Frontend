@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -8,7 +9,7 @@ import { plural } from '@/hooks/format';
 import { api } from '@/lib/api';
 
 import { Toggle } from './bits';
-import { Section } from './page';
+import { Panel } from './panel';
 
 /** Says how much temporary content there is, and removes all of it at once when the real content is ready. */
 export function SamplePanel({ count, onDeleted }: { count: number; onDeleted: (deleted: number) => void }) {
@@ -37,13 +38,18 @@ export function SamplePanel({ count, onDeleted }: { count: number; onDeleted: (d
   }
 
   return (
-    <Section
+    <Panel
+      name="samples"
       title="Sample content"
-      intro="Temporary articles, writers, words and market figures, marked Sample on the site."
-      action={count > 0 && <Button label="Delete all samples" variant="secondary" compact onPress={() => setOpen(true)} />}>
-      <AppText variant="label">{count > 0 ? `${plural(count, 'sample')} on the site` : 'No samples left'}</AppText>
+      status={count > 0 ? `${plural(count, 'sample')} on the site` : 'No samples left'}>
+      <AppText variant="small">Temporary articles, writers, words and market figures, marked Sample on the site.</AppText>
       {count > 0 && (
-        <AppText variant="small">To keep one, open it and switch off “This is a sample” first.</AppText>
+        <>
+          <AppText variant="small">To keep one, open it and switch off “This is a sample” first.</AppText>
+          <View style={styles.button}>
+            <Button label="Delete all samples" variant="secondary" compact onPress={() => setOpen(true)} />
+          </View>
+        </>
       )}
       <Dialog
         open={open}
@@ -59,6 +65,8 @@ export function SamplePanel({ count, onDeleted }: { count: number; onDeleted: (d
         <AppText>Your real videos stay and keep their topics. Only a video that you marked as a sample yourself is removed too.</AppText>
         <Toggle label="I understand that this cannot be undone" value={sure} disabled={busy} onChange={setSure} />
       </Dialog>
-    </Section>
+    </Panel>
   );
 }
+
+const styles = StyleSheet.create({ button: { alignSelf: 'flex-start' } });

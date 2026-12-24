@@ -4,12 +4,12 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { AppText } from '@/components/ui/text';
-import { Colors, Spacing } from '@/constants/theme';
 import { errorMessage } from '@/hooks/errors';
 import { api } from '@/lib/api';
 
 import { Saved } from './bits';
-import { formatDateTime } from './formats';
+import { formatDateTime, formatRecent } from './formats';
+import { Panel } from './panel';
 import { useAdminData } from './use-admin-data';
 
 const load = () => api.adminGetRatesFeed();
@@ -37,11 +37,13 @@ export function RatesFeed({ onChecked }: { onChecked: () => void }) {
   }
 
   const time = (iso: string | null) => (iso ? formatDateTime(iso) : 'Never');
+  const wrong = failed || data?.problem ? 'Last check failed' : error && !data ? 'Could not be loaded' : null;
+  const status = !data ? 'Loading' : data.lastCheckedAt ? `Last check ${formatRecent(data.lastCheckedAt)}` : 'Not checked yet';
   return (
-    <View role="region" aria-label="Exchange rates feed" style={styles.panel}>
+    <Panel name="rates-feed" title="Exchange rates" status={wrong ?? status} problem={Boolean(wrong)}>
       <View style={styles.row}>
         <View style={styles.text}>
-          <AppText variant="headlineSmall">Exchange rates arrive automatically</AppText>
+          <AppText variant="small">Exchange rates arrive automatically.</AppText>
           {data && (
             <AppText variant="small">
               Last check: {time(data.lastCheckedAt)} · Last success: {time(data.lastSuccessAt)}
@@ -61,12 +63,11 @@ export function RatesFeed({ onChecked }: { onChecked: () => void }) {
         <Notice tone="error">{data.problem}</Notice>
       )}
       <Saved>{done ? 'Checked. This site has the newest rates of the source.' : null}</Saved>
-    </View>
+    </Panel>
   );
 }
 
 const styles = StyleSheet.create({
-  panel: { gap: Spacing.sm, padding: Spacing.md, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
   text: { flexGrow: 1, flexShrink: 1, flexBasis: 240, gap: 2 },
 });

@@ -7,6 +7,7 @@ import { DeleteDialog } from '@/components/cms/delete-dialog';
 import { matches } from '@/components/cms/formats';
 import { ListEnd } from '@/components/cms/list-end';
 import { CmsPage } from '@/components/cms/page';
+import { PanelGroup } from '@/components/cms/panel';
 import { Select } from '@/components/cms/select';
 import { useReloadOnFocus } from '@/components/cms/use-admin-data';
 import { useTopicChoices } from '@/components/cms/use-topic-choices';
@@ -59,8 +60,10 @@ export default function VideosScreen() {
 
   return (
     <CmsPage title="Videos" action={<LinkButton href="/admin/videos/new" label="Add video" compact />}>
-      <YouTubeConnectionPanel />
-      <YouTubeFeed onChecked={() => void reload(true)} />
+      <PanelGroup>
+        <YouTubeConnectionPanel />
+        <YouTubeFeed onChecked={() => void reload(true)} />
+      </PanelGroup>
       <Columns>
         <Column wide>
           <Field label="Search" value={search} onChangeText={setSearch} autoCorrect={false} inputMode="search" />

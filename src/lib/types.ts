@@ -63,9 +63,26 @@ export interface CurrentUser {
   id: string;
   isGuest: boolean;
   isAdmin: boolean;
+  /** May also manage people. Missing on an older server. Always an admin too. */
+  isSuperAdmin?: boolean;
   displayName: string | null;
   email: string | null;
 }
+
+/** An account as superadmins see it. */
+export interface Member {
+  id: string;
+  displayName: string;
+  email: string;
+  role: 'member' | 'admin' | 'superadmin';
+  /** Stopped from commenting. */
+  isBanned: boolean;
+  /** How this person can log in. */
+  logins: ('google' | 'password')[];
+  commentCount: number;
+  createdAt: string;
+}
+export type MemberFilter = 'all' | 'admins' | 'banned';
 
 export interface Page<T> {
   items: T[];
@@ -408,6 +425,14 @@ export interface Api {
   adminGetRatesFeed(): Promise<RatesFeedStatus>;
   /** Fetches the rates now. */
   adminRefreshRates(): Promise<RatesFeedStatus>;
+  // People. For superadmins only. A superadmin's own account and other superadmins cannot be changed here.
+  /** Newest first. `search` looks in names and email addresses. */
+  adminListMembers(options?: { search?: string; filter?: MemberFilter; cursor?: string }): Promise<Page<Member>>;
+  adminSetMemberAdmin(id: string, isAdmin: boolean): Promise<Member>;
+  /** Not possible for admins: take that role away first. */
+  adminSetMemberBanned(id: string, isBanned: boolean): Promise<Member>;
+  /** Deletes the account with its likes, comments, reports and blocks. Cannot be undone. Not possible for admins. */
+  adminDeleteMember(id: string): Promise<void>;
   adminGetYouTubeFeed(): Promise<YouTubeFeedStatus>;
   /** Checks YouTube now. Problems are in the status, not thrown. */
   adminCheckYouTubeFeed(): Promise<YouTubeFeedStatus>;
