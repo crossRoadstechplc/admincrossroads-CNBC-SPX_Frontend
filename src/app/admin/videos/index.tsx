@@ -10,6 +10,7 @@ import { CmsPage } from '@/components/cms/page';
 import { Select } from '@/components/cms/select';
 import { useReloadOnFocus } from '@/components/cms/use-admin-data';
 import { useTopicChoices } from '@/components/cms/use-topic-choices';
+import { YouTubeFeed } from '@/components/cms/youtube-feed';
 import { hasTranscript, listText, missingForPublic } from '@/components/publishing';
 import { Thumbnail } from '@/components/thumbnail';
 import { Button, LinkButton } from '@/components/ui/button';
@@ -59,6 +60,7 @@ export default function VideosScreen() {
   return (
     <CmsPage title="Videos" action={<LinkButton href="/admin/videos/new" label="Add video" compact />}>
       <YouTubeConnectionPanel />
+      <YouTubeFeed onChecked={() => void reload(true)} />
       <Columns>
         <Column wide>
           <Field label="Search" value={search} onChangeText={setSearch} autoCorrect={false} inputMode="search" />

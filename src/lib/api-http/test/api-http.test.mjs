@@ -232,6 +232,18 @@ test('exchange rates', async () => {
   await rejects(admin.adminDeleteFigure(dollar.id), 'invalid', /hide it/);
 });
 
+test('new videos from YouTube', async () => {
+  const [admin, reader] = await Promise.all([member('Feed admin', true), member('Reader 5')]);
+  // This test server never calls YouTube, but the switch works.
+  const status = await admin.adminGetYouTubeFeed();
+  assert.deepEqual(status, { available: false, enabled: true, lastCheckedAt: null, lastSuccessAt: null, problem: null, visibility: 'private', added: [] });
+  assert.equal((await admin.adminSetYouTubeFeed(false)).enabled, false);
+  assert.equal((await admin.adminSetYouTubeFeed(true)).enabled, true);
+  await rejects(admin.adminCheckYouTubeFeed(), 'invalid', /not available/);
+  await rejects(reader.adminSetYouTubeFeed(false), 'forbidden');
+  await rejects(device().adminGetYouTubeFeed(), 'unauthorized');
+});
+
 test('failures become safe errors', async () => {
   await rejects(device('http://127.0.0.1:9').listPublicContent(), 'network');
   const real = globalThis.fetch;

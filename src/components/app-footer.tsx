@@ -29,9 +29,16 @@ export function AppFooter() {
           )}
           <Column title="More" links={[...MENU, { href: '/search', label: 'Search' }]} />
         </View>
-        <AppText variant="meta" color={Colors.mutedOnPrimary}>
-          {APP_NAME}
-        </AppText>
+        <View style={styles.end}>
+          <AppText variant="meta" color={Colors.mutedOnPrimary}>
+            {APP_NAME}
+          </AppText>
+          {/* Google requires the homepage to link to the privacy policy. */}
+          <View role="navigation" aria-label="Privacy and terms" style={styles.links}>
+            <FooterLink href="/privacy" label="Privacy policy" />
+            <FooterLink href="/terms" label="Terms of use" />
+          </View>
+        </View>
       </View>
     </View>
   );
@@ -45,14 +52,20 @@ function Column({ title, links }: { title: string; links: { href: Href; label: s
       </AppText>
       <View style={styles.links}>
         {links.map(({ href, label }) => (
-          <Link key={label} href={href} style={styles.link}>
-            <AppText variant="small" color={Colors.mutedOnPrimary}>
-              {label}
-            </AppText>
-          </Link>
+          <FooterLink key={label} href={href} label={label} />
         ))}
       </View>
     </View>
+  );
+}
+
+function FooterLink({ href, label }: { href: Href; label: string }) {
+  return (
+    <Link href={href} style={styles.link}>
+      <AppText variant="small" color={Colors.mutedOnPrimary}>
+        {label}
+      </AppText>
+    </Link>
   );
 }
 
@@ -70,6 +83,7 @@ const styles = StyleSheet.create({
   columnsWide: { flexDirection: 'row', gap: 80 },
   column: { gap: Spacing.xs },
   links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing.lg },
+  end: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: Spacing.lg },
   // 44px high for touch: 20 of text and 12 on both sides.
   link: { paddingVertical: 12, minWidth: 44 },
 });

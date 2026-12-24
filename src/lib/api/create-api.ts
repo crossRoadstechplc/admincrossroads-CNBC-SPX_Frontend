@@ -440,5 +440,8 @@ export function createApi(getClient: () => SupabaseClient, getConnection: () => 
     getBankRates: onlyInExpress,
     adminGetRatesFeed: onlyInExpress,
     adminRefreshRates: onlyInExpress,
+    adminGetYouTubeFeed: onlyInExpress,
+    adminCheckYouTubeFeed: onlyInExpress,
+    adminSetYouTubeFeed: onlyInExpress,
   };
 }

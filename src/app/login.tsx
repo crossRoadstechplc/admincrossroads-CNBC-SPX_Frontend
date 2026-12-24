@@ -4,12 +4,14 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { StyleSheet, View, type TextInput } from 'react-native';
 
 import { GoogleSignIn } from '@/components/google-sign-in';
+import { TextLink } from '@/components/legal';
 import { Screen } from '@/components/screen';
 import { Button } from '@/components/ui/button';
 import { Choice } from '@/components/ui/choice';
 import { Field } from '@/components/ui/field';
 import { Notice, StateBlock } from '@/components/ui/notice';
 import { SectionTitle } from '@/components/ui/section-title';
+import { AppText } from '@/components/ui/text';
 import { APP_NAME, Spacing } from '@/constants/theme';
 import { errorMessage } from '@/hooks/errors';
 import { safeNext, type LoginReason } from '@/hooks/safe-next';
@@ -161,6 +163,11 @@ export default function LoginScreen() {
         }}
       />
       {googleMessage && <Notice tone="error">{googleMessage}</Notice>}
+      {/* Above both ways in, because Google can create an account in either mode. */}
+      <AppText variant="small">
+        By creating an account or continuing with Google, you agree to our <TextLink href="/terms">Terms of use</TextLink> and{' '}
+        <TextLink href="/privacy">Privacy policy</TextLink>.
+      </AppText>
       <GoogleSignIn
         next={String(next)}
         disabled={busy}

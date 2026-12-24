@@ -228,6 +228,21 @@ export interface BankRates {
   rates: BankRate[];
 }
 
+/** Automatic adding of new videos from the CNBC Africa - SPX channel on YouTube. */
+export interface YouTubeFeedStatus {
+  /** False when this server's own settings rule it out, whatever the switch says. */
+  available: boolean;
+  /** The switch that admins turn on and off. Kept in the database. */
+  enabled: boolean;
+  lastCheckedAt: string | null;
+  lastSuccessAt: string | null;
+  problem: string | null;
+  /** How new videos arrive: private waits for an editor. */
+  visibility: Visibility;
+  /** Videos added automatically since the server started, newest first, at most 10. */
+  added: { id: string; title: string }[];
+}
+
 /** For admins: whether exchange rates still arrive. */
 export interface RatesFeedStatus {
   lastCheckedAt: string | null;
@@ -393,6 +408,11 @@ export interface Api {
   adminGetRatesFeed(): Promise<RatesFeedStatus>;
   /** Fetches the rates now. */
   adminRefreshRates(): Promise<RatesFeedStatus>;
+  adminGetYouTubeFeed(): Promise<YouTubeFeedStatus>;
+  /** Checks YouTube now. Problems are in the status, not thrown. */
+  adminCheckYouTubeFeed(): Promise<YouTubeFeedStatus>;
+  /** Turning it on also starts a check, without waiting for it. */
+  adminSetYouTubeFeed(enabled: boolean): Promise<YouTubeFeedStatus>;
   adminDeleteFigure(id: string): Promise<void>;
   /** Replaces the value when one with the same time exists. */
   adminAddFigureValue(figureId: string, value: { asOf: string; value: number }): Promise<Figure>;

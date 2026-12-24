@@ -2,6 +2,7 @@ import {
   ApiError, type Api, type Article, type ArticleSummary, type BankRates, type Comment, type Content, type CurrentUser, type Figure,
   type FigureValue, type Homepage, type HomepageSettings, type LearnLevel, type Page, type RatesFeedStatus, type ReportedComment, type SearchResult,
   type Term, type Topic, type TopicPage, type TranscriptDraft, type Writer, type YouTubeConnection,
+  type YouTubeFeedStatus,
 } from '../types';
 import { goToGoogle, requireInAppPath, takeReturn } from './google';
 import { networkError, toApiError } from './request';
@@ -210,6 +211,9 @@ export function createApi(getBaseUrl: () => string, tokens: TokenStore): Api {
     adminSaveFigure: (figureId, input) => save<Figure>('/api/admin/figures', figureId, input),
     adminGetRatesFeed: () => request<RatesFeedStatus>('GET', '/api/admin/rates-feed'),
     adminRefreshRates: () => request<RatesFeedStatus>('POST', '/api/admin/rates-feed/refresh'),
+    adminGetYouTubeFeed: () => request<YouTubeFeedStatus>('GET', '/api/admin/youtube/feed'),
+    adminCheckYouTubeFeed: () => request<YouTubeFeedStatus>('POST', '/api/admin/youtube/feed/check'),
+    adminSetYouTubeFeed: (enabled) => request<YouTubeFeedStatus>('PUT', '/api/admin/youtube/feed', { enabled }),
     adminDeleteFigure: (figureId) => request('DELETE', `/api/admin/figures/${id(figureId)}`),
     adminAddFigureValue: (figureId, value) => request<Figure>('POST', `/api/admin/figures/${id(figureId)}/values`, value),
     adminDeleteFigureValue: (valueId) => request('DELETE', `/api/admin/figure-values/${id(valueId)}`),
