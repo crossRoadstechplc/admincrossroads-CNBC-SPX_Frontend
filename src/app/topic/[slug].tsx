@@ -1,17 +1,23 @@
 import { useLocalSearchParams } from 'expo-router';
-import type { GenerateMetadataFunction } from 'expo-router/server';
+import type { GenerateMetadataFunction, LoaderFunction } from 'expo-router/server';
 import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { FigureTile } from '@/components/figures';
+import { FirstData } from '@/components/first-data';
 import { LoadMore } from '@/components/load-more';
 import { Band, Screen } from '@/components/screen';
+import { JsonLd } from '@/components/seo/json-ld';
+import { hiddenMeta, pageMeta } from '@/components/seo/meta';
+import { breadcrumbs } from '@/components/seo/structured-data';
 import { articleStory, Grid, LeadStory, StoryCard, StoryList, StoryRow, videoStory } from '@/components/stories';
 import { LinkButton } from '@/components/ui/button';
 import { StateBlock } from '@/components/ui/notice';
 import { PageIntro } from '@/components/ui/page-intro';
 import { SectionTitle } from '@/components/ui/section-title';
 import { APP_NAME, Colors, Spacing } from '@/constants/theme';
+import type { Answer, First } from '@/hooks/first-types';
+import { firstData, forHead } from '@/hooks/server-data';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useLoad } from '@/hooks/use-load';
 import { usePaged } from '@/hooks/use-paged';
@@ -21,32 +27,34 @@ import type { TopicPage } from '@/lib/types';
 const UNAVAILABLE = 'Topic not found';
 
 export const generateMetadata: GenerateMetadataFunction = async (_request, params) => {
-  try {
-    const page = await api.getTopicPage(String(params.slug));
-    if (!page) return { title: `${UNAVAILABLE} | ${APP_NAME}`, robots: { index: false } };
-    const { name, intro } = page.topic;
-    return {
-      title: `${name} | ${APP_NAME}`,
-      description: intro,
-      openGraph: { title: name, description: intro, siteName: APP_NAME, type: 'website' },
-    };
-  } catch (error) {
-    // The page itself still loads and shows the problem.
-    console.error('Topic preview failed:', error instanceof Error ? error.message : error);
-    return { title: APP_NAME };
-  }
+  const slug = String(params.slug);
+  const found = await forHead(`topic ${slug}`, () => api.getTopicPage(slug));
+  // The page itself still loads.
+  if (!found) return { title: APP_NAME };
+  if (!found.data) return hiddenMeta(UNAVAILABLE);
+  const { name, intro } = found.data.topic;
+  return pageMeta({ title: name, description: intro, path: `/topic/${found.data.topic.slug}` });
+};
+
+export const loader: LoaderFunction<First<TopicPage | null>> = (request, params) => {
+  const slug = String(params.slug);
+  return firstData(request, `topic ${slug}`, () => api.getTopicPage(slug), true);
 };
 
 export default function TopicScreen() {
+  return <FirstData<TopicPage | null>>{(first) => <Loaded first={first} />}</FirstData>;
+}
+
+function Loaded({ first }: { first: Answer<TopicPage | null> | null }) {
   const { slug } = useLocalSearchParams<{ slug: string }>();
-  const { status, data, error, retry } = useLoad(useCallback(() => api.getTopicPage(slug), [slug]));
+  const { status, data, error, retry } = useLoad(useCallback(() => api.getTopicPage(slug), [slug]), first);
   if (status === 'ready' && data) return <Topic key={slug} page={data} />;
   return (
     <Screen title={status === 'ready' ? UNAVAILABLE : status === 'error' ? 'Topic' : undefined} width="reading">
       {status === 'loading' && <StateBlock loading />}
-      {status === 'error' && <StateBlock title="This topic could not be loaded" message={error} onRetry={retry} />}
+      {status === 'error' && <StateBlock level={1} title="This topic could not be loaded" message={error} onRetry={retry} />}
       {status === 'ready' && (
-        <StateBlock title={UNAVAILABLE} message="The link may be wrong, or the topic may have been removed.">
+        <StateBlock level={1} title={UNAVAILABLE} message="The link may be wrong, or the topic may have been removed.">
           <LinkButton href="/" label="Go to the homepage" variant="secondary" />
         </StateBlock>
       )}
@@ -60,14 +68,13 @@ function Topic({ page }: { page: TopicPage }) {
   const phone = breakpoint === 'phone';
   const desktop = breakpoint === 'desktop';
   const columns = desktop ? 3 : 2;
-  // The first part came with the page.
   const fetchPage = useCallback(
-    (cursor?: string) =>
-      cursor ? api.listArticles({ kind: 'news', topic: topic.slug }, cursor) : Promise.resolve(articles),
-    [articles, topic.slug],
+    (cursor?: string) => api.listArticles({ kind: 'news', topic: topic.slug }, cursor),
+    [topic.slug],
   );
-  const list = usePaged(fetchPage);
-  const [lead, ...others] = list.items.length ? list.items : articles.items;
+  // The first part came with the page.
+  const list = usePaged(fetchPage, articles);
+  const [lead, ...others] = list.items;
   const empty = !lead && !explainers.length && !videos.length;
 
   return (
@@ -87,6 +94,7 @@ function Topic({ page }: { page: TopicPage }) {
           )}
         </PageIntro>
       }>
+      <JsonLd data={[breadcrumbs([{ name: topic.name, path: `/topic/${topic.slug}` }])]} />
       {empty && <StateBlock title="Nothing here yet" message={`Stories about ${topic.name} will appear here.`} />}
       {lead && (
         <Band label="Stories">

@@ -1,12 +1,13 @@
 import { Platform, Share } from 'react-native';
 
+import { siteUrl } from '@/constants/site';
+
 export type ShareResult = 'shared' | 'copied' | 'cancelled';
 
-/** The public website, once it has an address. Until then there is no page of ours that other people can open. */
-const SITE_URL = process.env.EXPO_PUBLIC_SITE_URL?.replace(/\/+$/, '');
-
+/** Without an address for the website there is no page of ours that other people can open. */
 function linkFor(path: string, youtubeId: string | null): string | null {
-  if (SITE_URL) return `${SITE_URL}${path}`;
+  const url = siteUrl(path);
+  if (url) return url;
   return youtubeId ? `https://youtu.be/${youtubeId}` : null;
 }
 

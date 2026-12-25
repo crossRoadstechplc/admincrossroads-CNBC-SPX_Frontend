@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 
 import { AppText } from './ui/text';
+import { webRole } from './ui/web-role';
 
 type Block = { type: 'heading' | 'paragraph' | 'quote'; text: string } | { type: 'list'; items: string[] };
 
@@ -43,7 +44,7 @@ function inline(text: string): ReactNode[] {
     const [whole, bold, label, url] = match;
     parts.push(
       bold ? (
-        <Text key={parts.length} style={styles.bold}>
+        <Text key={parts.length} {...webRole('strong')} style={styles.bold}>
           {inline(bold)}
         </Text>
       ) : (
@@ -84,12 +85,16 @@ export function ArticleBody({ body }: { body: string }) {
         }
         if (block.type === 'quote') {
           return (
-            <View key={index} style={styles.quote}>
+            <View key={index} {...webRole('blockquote')} style={styles.quote}>
               <AppText style={styles.quoteText}>{inline(block.text)}</AppText>
             </View>
           );
         }
-        return <AppText key={index}>{inline(block.text)}</AppText>;
+        return (
+          <AppText key={index} {...webRole('paragraph')}>
+            {inline(block.text)}
+          </AppText>
+        );
       })}
     </View>
   );

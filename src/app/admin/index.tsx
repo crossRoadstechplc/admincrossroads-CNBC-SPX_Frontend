@@ -3,13 +3,13 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ItemTags, Saved, Tag } from '@/components/cms/bits';
-import { loadAll } from '@/components/cms/formats';
+import { formatNotBefore, loadAll } from '@/components/cms/formats';
 import { KIND_NAMES } from '@/components/cms/labels';
 import { CmsPage, Section } from '@/components/cms/page';
 import { SamplePanel } from '@/components/cms/sample-panel';
 import { StatTile, TaskRow } from '@/components/cms/stat-tile';
 import { useAdminData } from '@/components/cms/use-admin-data';
-import { hasTranscript } from '@/components/publishing';
+import { hasTranscript, listText } from '@/components/publishing';
 import { LinkButton } from '@/components/ui/button';
 import { StateBlock } from '@/components/ui/notice';
 import { AppText } from '@/components/ui/text';
@@ -25,7 +25,7 @@ const DRAFTS = 6;
 const DAY_MS = 86_400_000;
 
 async function load() {
-  const [videos, articles, reports, figures, homepage, samples, feed] = await Promise.all([
+  const [videos, articles, reports, figures, homepage, samples, feed, review, newsroom] = await Promise.all([
     loadAll((cursor) => api.adminListContent(cursor)),
     loadAll((cursor) => api.adminListArticles({}, cursor)),
     loadAll((cursor) => api.adminListReported(cursor)),
@@ -34,6 +34,8 @@ async function load() {
     api.adminCountSamples(),
     // Only for a line under To do.
     api.adminGetRatesFeed().catch(() => null),
+    api.adminCountReview().catch(() => null),
+    api.adminGetNewsroom().catch(() => null),
   ]);
   const drafts = [
     ...articles.map((a) => ({ id: a.id, title: a.title, createdAt: a.createdAt, visibility: a.visibility, isSample: a.isSample, what: KIND_NAMES[a.kind], article: true })),
@@ -52,6 +54,15 @@ async function load() {
     reports: reports.length,
     figures: shown.length,
     oldFigures: shown.filter((f) => !f.automatic && (!f.asOf || Date.now() - Date.parse(f.asOf) > DAY_MS)).length,
+    waitingArticles: review?.articles ?? 0,
+    waitingVideos: review?.videos ?? 0,
+    newsroomProblem: Boolean(
+      newsroom?.available &&
+        newsroom.enabled &&
+        newsroom.problem &&
+        // The AI's daily limit is no fault. It ends by itself.
+        !(newsroom.problem.includes('429') && formatNotBefore(newsroom.aiReadyAt, Date.now())),
+    ),
     ratesProblem: Boolean(feed?.problem),
     // Both come from one database column type, so equal settings are equal text.
     homepageWaiting: JSON.stringify(homepage.draft) !== JSON.stringify(homepage.published),
@@ -64,7 +75,11 @@ export default function OverviewScreen() {
   const { data, error, retry, refresh } = useAdminData(load, { onFocus: true });
   const [message, setMessage] = useState<string | null>(null);
   const nothingToDo =
-    data && !data.withoutTopic && !data.withoutTranscript && !data.oldFigures && !data.ratesProblem && !data.homepageWaiting && !data.reports;
+    data &&
+    !data.waitingArticles &&
+    !data.waitingVideos &&
+    !data.newsroomProblem &&
+    !data.withoutTopic && !data.withoutTranscript && !data.oldFigures && !data.ratesProblem && !data.homepageWaiting && !data.reports;
 
   return (
     <CmsPage title="Overview" intro="What is on the site and what needs attention.">
@@ -95,6 +110,19 @@ export default function OverviewScreen() {
           <Section title="To do">
             {nothingToDo && <AppText variant="small">Nothing needs attention right now.</AppText>}
             <View>
+              {data.waitingArticles + data.waitingVideos > 0 && (
+                <TaskRow
+                  text={`${listText([
+                    data.waitingArticles ? plural(data.waitingArticles, 'article draft') : '',
+                    data.waitingVideos ? plural(data.waitingVideos, 'new video') : '',
+                  ].filter(Boolean))} to review`}
+                  href="/admin/review"
+                  action="Review"
+                />
+              )}
+              {data.newsroomProblem && (
+                <TaskRow text="The last round of reading the news outlets did not work" href="/admin/outlets" action="See why" />
+              )}
               {data.reports > 0 && (
                 <TaskRow text={`${plural(data.reports, 'reported comment')} to check`} href="/admin/moderation" action="Check comments" />
               )}

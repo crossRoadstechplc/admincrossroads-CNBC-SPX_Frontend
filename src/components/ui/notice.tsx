@@ -30,12 +30,15 @@ export function Notice({
 /** Fills a page or section: loading, empty, or failed with a retry. */
 export function StateBlock({
   title,
+  level = 2,
   message,
   loading,
   onRetry,
   children,
 }: {
   title?: string;
+  /** 1 where the title is the page's only heading. */
+  level?: 1 | 2;
   message?: string;
   loading?: boolean;
   onRetry?: () => void;
@@ -45,7 +48,7 @@ export function StateBlock({
     <View style={styles.block} role={onRetry ? 'alert' : 'status'}>
       {loading && <ActivityIndicator color={Colors.primary} aria-label="Loading" />}
       {title && (
-        <AppText variant="heading" level={2} style={styles.center}>
+        <AppText variant="heading" level={level} style={styles.center}>
           {title}
         </AppText>
       )}

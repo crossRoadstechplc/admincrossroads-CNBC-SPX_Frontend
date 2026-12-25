@@ -167,10 +167,24 @@ export interface Article extends ArticleSummary {
    */
   body: string;
   imageCredit: string;
+  /** Where the story comes from, shown under the text. News needs at least one before it can be public. */
+  sources: ArticleSource[];
+  /** For search engines. Empty: the title and the summary are used. */
+  seoTitle: string;
+  seoDescription: string;
+  /** When its text was last changed. Likes, shares and comments do not count. */
+  updatedAt: string;
   /** Null for visitors when the video is private. */
   video: Content | null;
   terms: Term[];
   figures: Figure[];
+}
+
+export interface ArticleSource {
+  /** Such as "Addis Fortune". */
+  name: string;
+  /** https address of the original story, or null for a source without a page, such as an interview. */
+  url: string | null;
 }
 
 export interface ArticleInput {
@@ -183,6 +197,12 @@ export interface ArticleInput {
   imageUrl: string | null;
   imageAlt: string;
   imageCredit: string;
+  /** At most 10. */
+  sources: ArticleSource[];
+  /** At most 70 characters. */
+  seoTitle: string;
+  /** At most 170 characters. */
+  seoDescription: string;
   level: LearnLevel | null;
   writerId: string | null;
   videoId: string | null;
@@ -260,6 +280,95 @@ export interface YouTubeFeedStatus {
   visibility: Visibility;
   /** Videos added automatically since the server started, newest first, at most 10. */
   added: { id: string; title: string }[];
+}
+
+/** A news outlet whose stories the drafts are based on. */
+export interface NewsOutlet {
+  id: string;
+  name: string;
+  /** The address an admin entered: the outlet's site, one of its sections, or a feed. */
+  url: string;
+  enabled: boolean;
+  /** How it is read: its feed, or the links on the page when it has none. Null until it was read once. */
+  readBy: 'feed' | 'page' | null;
+  lastCheckedAt: string | null;
+  lastSuccessAt: string | null;
+  /** Plain words, or null when the last check worked. */
+  problem: string | null;
+}
+export type NewsOutletInput = Pick<NewsOutlet, 'name' | 'url' | 'enabled'>;
+
+/** Automatic drafting of articles from the outlets. Drafts are never published by themselves. */
+export interface NewsroomStatus {
+  /** False when the server has no AI key. Outlets can be managed all the same. */
+  available: boolean;
+  /** The switch that admins turn on and off. */
+  enabled: boolean;
+  /** Most drafts in one day (Addis Ababa time), 1 to 20. */
+  dailyLimit: number;
+  draftedToday: number;
+  /** A round is going on now: ask again in a few seconds. */
+  running: boolean;
+  lastRunAt: string | null;
+  lastSuccessAt: string | null;
+  problem: string | null;
+  /** From when the AI accepts requests again after its limit was reached. Null when there is no such limit now. */
+  aiReadyAt: string | null;
+  /** When the AI's daily requests start again next. Null without an AI key. */
+  bestFetchAt: string | null;
+  /** Used beside business and Ethiopia, and only when an admin fetches by hand. At most 10, each 2 to 60 characters. */
+  extraTopics: string[];
+}
+
+/** How far back a round started by hand looks. Automatic rounds always take the past 24. */
+export type FetchHours = 24 | 36 | 72;
+
+/** Where on the homepage: the top story, a line in "Today in five", or neither. */
+export type HomePlace = 'top' | 'five' | 'none';
+
+/** A statement in a draft beside the words in the outlet's story that it rests on. */
+export interface DraftFact {
+  statement: string;
+  quote: string;
+  sourceName: string;
+  sourceUrl: string;
+  /** The server found the quote word for word in the story. False: check it with extra care. */
+  confirmed: boolean;
+}
+
+/** What helps a person to judge a draft. Only for admins. */
+export interface DraftNotes {
+  /** Suggested place on the homepage, and why these pages (topic, Learn, homepage) were suggested. */
+  homePlace: HomePlace;
+  /** Suggested line for "Today in five". May be empty. */
+  fiveLine: string;
+  placeReason: string;
+  facts: DraftFact[];
+  /** Plain words, such as numbers that are in no source, or sentences too close to a source. */
+  warnings: string[];
+}
+
+/** Something that waits for a person. */
+export type ReviewItem =
+  | { type: 'article'; id: string; waitingSince: string; article: Article; notes: DraftNotes }
+  | { type: 'video'; id: string; waitingSince: string; video: Content };
+
+export interface ReviewCounts {
+  articles: number;
+  videos: number;
+  /** Comments that people reported. They are handled on the comments page. */
+  reports: number;
+}
+
+/** One public page for the sitemap. */
+export interface SitemapItem {
+  type: 'article' | 'video';
+  id: string;
+  title: string;
+  /** Null for videos. */
+  kind: ArticleKind | null;
+  publishedAt: string;
+  updatedAt: string;
 }
 
 /** For admins: whether exchange rates still arrive. */
@@ -378,6 +487,8 @@ export interface Api {
   /** Null until the first rates have arrived. */
   getBankRates(): Promise<BankRates | null>;
   search(query: string): Promise<SearchResult[]>;
+  /** Every public page with its own address, without samples. Newest first, at most 5000. */
+  listSitemap(): Promise<SitemapItem[]>;
   // engagement: everything that writes needs an account and rejects with `unauthorized` without one, except recordShare
   hasLiked(contentId: string): Promise<boolean>;
   setLiked(contentId: string, liked: boolean): Promise<{ liked: boolean; likeCount: number }>;
@@ -442,6 +553,25 @@ export interface Api {
   adminCheckYouTubeFeed(): Promise<YouTubeFeedStatus>;
   /** Turning it on also starts a check, without waiting for it. */
   adminSetYouTubeFeed(enabled: boolean): Promise<YouTubeFeedStatus>;
+  // The newsroom: outlets, automatic drafts, and the review of everything that waits.
+  adminListOutlets(): Promise<NewsOutlet[]>;
+  /** Looks at the address before saving. A problem with reading it is in the answer, not thrown. */
+  adminSaveOutlet(id: string | null, input: NewsOutletInput): Promise<NewsOutlet>;
+  /** Drafts and articles made from its stories stay. */
+  adminDeleteOutlet(id: string): Promise<void>;
+  adminGetNewsroom(): Promise<NewsroomStatus>;
+  adminSetNewsroom(input: { enabled?: boolean; dailyLimit?: number; extraTopics?: string[] }): Promise<NewsroomStatus>;
+  /** Starts a round now and answers at once with running: true. */
+  adminRunNewsroom(hours: FetchHours): Promise<NewsroomStatus>;
+  /** Longest waiting last. */
+  adminListReview(type?: ReviewItem['type'], cursor?: string): Promise<Page<ReviewItem>>;
+  adminCountReview(): Promise<ReviewCounts>;
+  /** Null when it no longer waits, for example because another admin was faster. */
+  adminGetReviewItem(id: string): Promise<ReviewItem | null>;
+  /** Makes it public as last saved. For articles, also puts it in that place on the live homepage and in its draft. */
+  adminPublishReviewed(id: string, place?: { homePlace: HomePlace; fiveLine: string }): Promise<void>;
+  /** An article draft is deleted, and its story is not drafted again. A video only leaves the list and stays private. */
+  adminRejectReviewed(id: string): Promise<void>;
   adminDeleteFigure(id: string): Promise<void>;
   /** Replaces the value when one with the same time exists. */
   adminAddFigureValue(figureId: string, value: { asOf: string; value: number }): Promise<Figure>;

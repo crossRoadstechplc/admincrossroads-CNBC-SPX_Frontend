@@ -1,7 +1,21 @@
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** Ethiopia is three hours ahead of UTC all year. */
+const ADDIS = 3 * 3_600_000;
+
+/**
+ * The day in Ethiopia, whatever clock the reader has: "24 Dec 2026". Written out here because the server and the browser
+ * must come to exactly the same text.
+ */
 export function formatDate(iso: string): string {
-  const date = new Date(iso);
+  const date = new Date(Date.parse(iso) + ADDIS);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+}
+
+/** The time in Ethiopia: "14:05". */
+export function formatTime(iso: string): string {
+  const date = new Date(Date.parse(iso) + ADDIS);
+  return Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(11, 16);
 }
 
 export function plural(count: number, one: string, many = `${one}s`): string {
@@ -18,22 +32,14 @@ export function formatShort(count: number): string {
   return String(count);
 }
 
-/** The day in Ethiopia, where the exchange rates come from, whatever clock the reader has. */
-export function formatDay(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Addis_Ababa' });
-}
-
 /**
- * Date and time of a market figure. One that falls exactly on midnight UTC stands for the whole day, and so does every
- * value of an automatic figure (`daily`).
+ * Date and time of a market figure, in East Africa Time. One that falls exactly on midnight UTC stands for the whole day,
+ * and so does every value of an automatic figure (`daily`).
  */
 export function formatAsOf(iso: string, daily = false): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  if (daily || date.getTime() % 86_400_000 === 0) return formatDay(iso);
-  return date.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const day = formatDate(iso);
+  if (!day || daily || Date.parse(iso) % 86_400_000 === 0) return day;
+  return `${day}, ${formatTime(iso)} EAT`;
 }
 
 export function formatNumber(value: number, decimals: number): string {

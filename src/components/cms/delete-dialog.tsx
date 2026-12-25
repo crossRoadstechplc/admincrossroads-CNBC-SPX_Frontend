@@ -8,6 +8,7 @@ export function DeleteDialog<T>({
   item,
   title,
   message,
+  confirmLabel = 'Delete',
   onDelete,
   onClose,
 }: {
@@ -15,6 +16,7 @@ export function DeleteDialog<T>({
   item: T | null;
   title: string;
   message: (item: T) => string;
+  confirmLabel?: string;
   /** Resolves once the server has confirmed it. */
   onDelete: (item: T) => Promise<void>;
   onClose: () => void;
@@ -40,7 +42,7 @@ export function DeleteDialog<T>({
       open={item !== null}
       title={title}
       message={item === null ? undefined : message(item)}
-      confirmLabel="Delete"
+      confirmLabel={confirmLabel}
       danger
       busy={busy}
       error={error}

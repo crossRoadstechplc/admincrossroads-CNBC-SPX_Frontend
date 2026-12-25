@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { createContext, use, useSyncExternalStore } from 'react';
 import { Dimensions } from 'react-native';
 
 import { Breakpoints } from '@/constants/theme';
@@ -16,9 +16,14 @@ function subscribe(onChange: () => void) {
   return () => subscription.remove();
 }
 
-/** The server cannot know the screen width, so it renders the phone layout and the browser corrects it. */
+const Wide = createContext(false);
+/** The server's guess that the page is being read on a computer. */
+export const AssumeWide = Wide.Provider;
+
+/** The server cannot know the screen width, so it draws the phone layout or its guess, and the browser corrects it. */
 export function useBreakpoint(): Breakpoint {
-  return useSyncExternalStore(subscribe, current, () => 'phone');
+  const wide = use(Wide);
+  return useSyncExternalStore(subscribe, current, () => (wide ? 'desktop' : 'phone'));
 }
 
 const isShort = () => Dimensions.get('window').height < Breakpoints.short;

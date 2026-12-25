@@ -1,5 +1,5 @@
 import type { Metadata } from 'expo-router/server';
-import { Link, type Href } from 'expo-router';
+import { Link } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -13,6 +13,7 @@ import { AppText } from '@/components/ui/text';
 import { APP_NAME, Colors, Spacing } from '@/constants/theme';
 import { errorMessage } from '@/hooks/errors';
 import { formatDate, plural } from '@/hooks/format';
+import { articlePath, watchPath } from '@/hooks/paths';
 import { usePaged } from '@/hooks/use-paged';
 import { api } from '@/lib/api';
 import type { ReportedComment } from '@/lib/types';
@@ -92,7 +93,7 @@ function ReportCard({
       <AppText>{comment.body}</AppText>
       <AppText variant="small">
         {comment.authorName} · {formatDate(comment.createdAt)} · on the {comment.contentType}{' '}
-        <Link href={(article ? `/article/${comment.contentId}` : `/watch/${comment.contentId}`) as Href} style={styles.link}>
+        <Link href={(article ? articlePath : watchPath)({ id: comment.contentId, title: comment.contentTitle })} style={styles.link}>
           {comment.contentTitle}
         </Link>
       </AppText>

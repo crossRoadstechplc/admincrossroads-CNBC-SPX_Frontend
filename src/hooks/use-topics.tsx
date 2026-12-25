@@ -57,6 +57,19 @@ export function TopicsProvider({ children }: { children: ReactNode }) {
   return <TopicsContext value={value}>{children}</TopicsContext>;
 }
 
+/** Topics that came with the page, used inside it until the ones above have been loaded. */
+export function KnownTopics({ topics, children }: { topics: Topic[] | null; children: ReactNode }) {
+  const loaded = useTopics();
+  const value = useMemo<Topics>(
+    () =>
+      loaded.topics || !topics
+        ? loaded
+        : { ...loaded, topics, failed: false, nameOf: (slug) => topics.find((topic) => topic.slug === slug)?.name },
+    [loaded, topics],
+  );
+  return <TopicsContext value={value}>{children}</TopicsContext>;
+}
+
 export function useTopics(): Topics {
   const topics = use(TopicsContext);
   if (!topics) throw new Error('useTopics needs a TopicsProvider');

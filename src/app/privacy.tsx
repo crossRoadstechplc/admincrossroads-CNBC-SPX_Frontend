@@ -1,14 +1,16 @@
 import type { Metadata } from 'expo-router/server';
 
 import { ContactEmail, LegalPage, List, P, Section, TextLink } from '@/components/legal';
+import { pageMeta } from '@/components/seo/meta';
 import { LEGAL_NAME } from '@/constants/legal';
 import { APP_NAME } from '@/constants/theme';
 
 export function generateMetadata(): Metadata {
-  return {
-    title: `Privacy policy | ${APP_NAME}`,
+  return pageMeta({
+    title: 'Privacy policy',
     description: `What ${APP_NAME} knows about you, why, who else receives it, and how to have it deleted.`,
-  };
+    path: '/privacy',
+  });
 }
 
 // Every statement here describes what the code and our hosting really do. Change both together.

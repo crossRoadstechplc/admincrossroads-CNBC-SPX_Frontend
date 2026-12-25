@@ -1,6 +1,6 @@
 import { Link, type Href } from 'expo-router';
 import { Children, type ReactNode } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { CONTACT_EMAIL, UPDATED } from '@/constants/legal';
 import { Colors, Layout, Spacing } from '@/constants/theme';
@@ -8,6 +8,7 @@ import { Colors, Layout, Spacing } from '@/constants/theme';
 import { Band, Screen } from './screen';
 import { PageIntro } from './ui/page-intro';
 import { AppText } from './ui/text';
+import { webRole } from './ui/web-role';
 
 /** The privacy policy and the terms of use. */
 export function LegalPage({ title, text, children }: { title: string; text: string; children: ReactNode }) {
@@ -34,11 +35,8 @@ export function Section({ title, children }: { title: string; children: ReactNod
   );
 }
 
-/** Makes a real <p>. React Native's own types and platforms do not know this role. */
-const PARAGRAPH = Platform.OS === 'web' ? ({ role: 'paragraph' } as object) : null;
-
 export function P({ children }: { children: ReactNode }) {
-  return <AppText {...PARAGRAPH}>{children}</AppText>;
+  return <AppText {...webRole('paragraph')}>{children}</AppText>;
 }
 
 /** Each child is one item. */

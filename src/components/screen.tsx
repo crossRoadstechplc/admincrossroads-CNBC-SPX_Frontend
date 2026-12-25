@@ -15,12 +15,15 @@ const ON_NAVY = { dataSet: { surface: 'navy' } };
 /** Scrolling page body under the header, centred at one of the layout widths. */
 export function Screen({
   title,
+  fullTitle,
   width = 'wide',
   band,
   top,
   children,
 }: {
   title?: string;
+  /** The whole title of the browser tab, instead of the title with the site's name behind it. */
+  fullTitle?: string;
   /** `full` leaves the width and the spacing to the Bands inside. */
   width?: 'full' | 'wide' | 'reading' | 'form' | 'narrow';
   /** Shown above the body on a navy band as wide as the page. For the player. */
@@ -34,7 +37,7 @@ export function Screen({
   const admin = usePathname().startsWith('/admin');
   return (
     <>
-      <PageTitle>{title}</PageTitle>
+      <PageTitle full={fullTitle}>{title}</PageTitle>
       <ScrollView
         style={styles.scroll}
         keyboardShouldPersistTaps="handled"

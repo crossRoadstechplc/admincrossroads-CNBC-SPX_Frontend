@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Colors, Spacing } from '@/constants/theme';
 import { formatDate, plural } from '@/hooks/format';
+import { articlePath, watchPath } from '@/hooks/paths';
 import { useTopics } from '@/hooks/use-topics';
 import type { ArticleSummary, Content, TopicSlug } from '@/lib/types';
 
@@ -46,7 +47,7 @@ function counts(item: { likeCount: number; commentCount: number }): string[] {
 export function videoStory(video: Content): Story {
   return {
     id: video.id,
-    href: { pathname: '/watch/[id]', params: { id: video.id } },
+    href: watchPath(video),
     title: video.title,
     text: summary(video, [video.caption, video.synopsis]),
     topic: video.topic,
@@ -60,7 +61,7 @@ export function videoStory(video: Content): Story {
 export function articleStory(article: ArticleSummary): Story {
   return {
     id: article.id,
-    href: { pathname: '/article/[id]', params: { id: article.id } },
+    href: articlePath(article),
     title: article.title,
     text: summary(article, [article.summary]),
     topic: article.topic,

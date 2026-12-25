@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Colors, Spacing } from '@/constants/theme';
-import { formatAsOf, formatNumber, formatValue } from '@/hooks/format';
+import { formatAsOf, formatDate, formatNumber, formatTime, formatValue } from '@/hooks/format';
 import type { FigureValue } from '@/lib/types';
 
 import { ChartLine } from './chart-line';
@@ -78,9 +78,9 @@ export function LineChart({
       right,
       points: values.map((v, i) => ({ x: xOf(times[i]), y: yOf(v.value) })),
       ticks: ticks.map((tick, i) => ({ y: yOf(tick), label: labels[i] })),
-      dates: dates.map((time) => ({ x: xOf(time), label: dateLabel(time, end - start, daily) })),
+      dates: dates.map((time) => ({ x: xOf(time), label: dateLabel(time, end - start) })),
     };
-  }, [values, width, height, daily]);
+  }, [values, width, height]);
 
   const last = values.length - 1;
   const at = active === null ? null : Math.min(active, last);
@@ -180,13 +180,11 @@ export function LineChart({
   );
 }
 
-function dateLabel(time: number, span: number, daily?: boolean): string {
-  if (span < DAY) return new Date(time).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-  const long = span > 300 * DAY;
-  return new Date(time).toLocaleDateString('en-GB', {
-    ...(long ? { month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' }),
-    timeZone: daily ? 'Africa/Addis_Ababa' : undefined,
-  });
+function dateLabel(time: number, span: number): string {
+  const iso = new Date(time).toISOString();
+  if (span < DAY) return formatTime(iso);
+  const [day, month, year] = formatDate(iso).split(' ');
+  return span > 300 * DAY ? `${month} ${year}` : `${day} ${month}`;
 }
 
 const styles = StyleSheet.create({

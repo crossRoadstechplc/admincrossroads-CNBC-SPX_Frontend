@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Colors, Spacing } from '@/constants/theme';
 import { formatDate } from '@/hooks/format';
+import { articlePath } from '@/hooks/paths';
 import type { ArticleSummary, Writer } from '@/lib/types';
 
 import { HoverLink } from './ui/hover-link';
@@ -39,7 +40,7 @@ export function VoiceCard({ article, large }: { article: ArticleSummary; large?:
   const { writer } = article;
   return (
     <HoverLink
-      href={{ pathname: '/article/[id]', params: { id: article.id } }}
+      href={articlePath(article)}
       look={styles.card}
       render={(color) => (
         <>

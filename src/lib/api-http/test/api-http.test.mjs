@@ -268,6 +268,56 @@ test('new videos from YouTube', async () => {
   await rejects(device().adminGetYouTubeFeed(), 'unauthorized');
 });
 
+test('the newsroom and the review', async () => {
+  const [admin, reader] = await Promise.all([member('Reviewer', true), member('Reader 7')]);
+  const visitor = device();
+  // This test server has no AI key, and an outlet that is switched off is not looked at, so nothing goes out.
+  assert.deepEqual(await admin.adminGetNewsroom(),
+    { available: false, enabled: false, dailyLimit: 5, draftedToday: 0, running: false, lastRunAt: null, lastSuccessAt: null, problem: null, aiReadyAt: null, bestFetchAt: null, extraTopics: [] });
+  assert.equal((await admin.adminSetNewsroom({ dailyLimit: 3 })).dailyLimit, 3);
+  await rejects(admin.adminRunNewsroom(24), 'invalid', /AI key/);
+  assert.deepEqual((await admin.adminListOutlets()).map((o) => o.name), ['Addis Fortune', 'Addis Standard', 'Birr Metrics', 'Capital Ethiopia', 'Ethiopian Business Review', 'Ethiopian News Agency', 'Fana', 'New Business Ethiopia', 'Shega', 'The Reporter']);
+  const outlet = await admin.adminSaveOutlet(null, { name: 'New', url: 'https://new.example', enabled: false });
+  assert.deepEqual([outlet.url, outlet.readBy, outlet.problem], ['https://new.example/', null, null]);
+  assert.equal((await admin.adminSaveOutlet(outlet.id, { name: 'Newer', url: outlet.url, enabled: false })).name, 'Newer');
+  await rejects(admin.adminSaveOutlet(null, { name: 'X', url: 'http://x.example', enabled: false }), 'invalid', /https/);
+  assert.equal(await admin.adminDeleteOutlet(outlet.id), undefined);
+
+  const sources = [{ name: 'Addis Fortune', url: 'https://addisfortune.news/x' }];
+  const input = {
+    kind: 'news', topic: 'markets', title: 'Waiting', summary: 'S', keyPoints: [], body: 'B', imageUrl: null, imageAlt: '', imageCredit: '', level: null, writerId: null,
+    videoId: null, termIds: [], figureIds: [], sources, seoTitle: 'Search', seoDescription: '', isSample: false, visibility: 'private' };
+  const [one, two] = [await admin.adminCreateArticle(input), await admin.adminCreateArticle(input)];
+  execFileSync(process.execPath, ['--input-type=module', '-e', `
+    import pg from 'pg'; const c = new pg.Client('${DATABASE}'); await c.connect();
+    await c.query("update content set awaiting_review = true, awaiting_since = now() where title = 'Waiting'"); await c.end();`], { cwd: 'server' });
+  assert.deepEqual([(await admin.adminListReview()).items.length, (await admin.adminListReview('article')).items.length, (await admin.adminListReview('video')).items], [2, 2, []]);
+  assert.deepEqual([(await admin.adminCountReview()).articles, (await admin.adminListArticles({ topic: 'markets', kind: 'news' })).items], [2, []]);
+  const item = await admin.adminGetReviewItem(one.id);
+  assert.deepEqual([item.type, item.article.sources, item.notes.homePlace], ['article', sources, 'none']);
+  assert.equal(await admin.adminPublishReviewed(one.id, { homePlace: 'five', fiveLine: 'Line' }), undefined);
+  assert.equal(await admin.adminGetReviewItem(one.id), null);
+  await rejects(admin.adminPublishReviewed(one.id), 'invalid', /no longer waits/);
+  assert.equal(await admin.adminRejectReviewed(two.id), undefined);
+  assert.equal((await visitor.getHomepage()).five[0].line, 'Line');
+  const shown = await visitor.getArticle(one.id);
+  assert.deepEqual([shown.sources, shown.seoTitle, typeof shown.updatedAt], [sources, 'Search', 'string']);
+  const page = (await visitor.listSitemap()).find((p) => p.id === one.id);
+  assert.deepEqual(page, { type: 'article', id: one.id, title: 'Waiting', kind: 'news', publishedAt: shown.publishedAt, updatedAt: shown.updatedAt });
+  await rejects(reader.adminListReview(), 'forbidden');
+  await rejects(visitor.adminListOutlets(), 'unauthorized');
+
+  // A server from before the newsroom.
+  const real = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => Response.json({ id: 'x', title: 'Old', createdAt: 'a', publishedAt: 'b' });
+    const old = await visitor.getArticle('x');
+    assert.deepEqual([old.sources, old.seoTitle, old.seoDescription, old.updatedAt], [[], '', '', 'b']);
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
 test('failures become safe errors', async () => {
   await rejects(device('http://127.0.0.1:9').listPublicContent(), 'network');
   const real = globalThis.fetch;

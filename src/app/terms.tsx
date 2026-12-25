@@ -1,14 +1,16 @@
 import type { Metadata } from 'expo-router/server';
 
 import { ContactEmail, LegalPage, List, P, Section, TextLink } from '@/components/legal';
+import { pageMeta } from '@/components/seo/meta';
 import { LEGAL_NAME } from '@/constants/legal';
 import { APP_NAME } from '@/constants/theme';
 
 export function generateMetadata(): Metadata {
-  return {
-    title: `Terms of use | ${APP_NAME}`,
+  return pageMeta({
+    title: 'Terms of use',
     description: `The rules for using ${APP_NAME}: accounts, comments, our content and what you can expect from us.`,
-  };
+    path: '/terms',
+  });
 }
 
 // No governing law is named on purpose. The company's reviewer must decide on it before release.

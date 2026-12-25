@@ -1,9 +1,11 @@
 import { useLocalSearchParams } from 'expo-router';
-import type { Metadata } from 'expo-router/server';
+import type { LoaderFunction, Metadata } from 'expo-router/server';
 import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { FirstData } from '@/components/first-data';
 import { Band, Screen } from '@/components/screen';
+import { pageMeta } from '@/components/seo/meta';
 import { articleStory, Facts, StoryList } from '@/components/stories';
 import { Picture } from '@/components/thumbnail';
 import { HoverLink } from '@/components/ui/hover-link';
@@ -12,21 +14,42 @@ import { PageIntro } from '@/components/ui/page-intro';
 import { SectionTitle } from '@/components/ui/section-title';
 import { AppText } from '@/components/ui/text';
 import { WordList } from '@/components/word-list';
-import { APP_NAME, Colors, Spacing } from '@/constants/theme';
+import { Colors, Spacing } from '@/constants/theme';
+import type { Answer, First } from '@/hooks/first-types';
 import { LEVELS } from '@/hooks/learn-levels';
+import { firstData } from '@/hooks/server-data';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useLoad } from '@/hooks/use-load';
 import { api } from '@/lib/api';
-import type { ArticleSummary, LearnLevel } from '@/lib/types';
+import type { ArticleSummary, LearnLevel, Term } from '@/lib/types';
 
 export function generateMetadata(): Metadata {
-  return { title: `Learn | ${APP_NAME}`, description: 'Money and markets in plain words, one step at a time.' };
+  return pageMeta({
+    title: 'Learn',
+    description: 'Money, shares and markets explained in plain words, one step at a time, with a word list from A to Z.',
+    path: '/learn',
+  });
 }
 
+interface Lessons {
+  path: { level: LearnLevel; articles: ArticleSummary[] }[];
+  terms: Term[];
+}
+
+export const loader: LoaderFunction<First<Lessons>> = (request) =>
+  firstData(request, null, async () => {
+    const [path, terms] = await Promise.all([api.getLearnPath(), api.listTerms()]);
+    return { path, terms };
+  });
+
 export default function LearnScreen() {
+  return <FirstData<Lessons>>{(first) => <Learn first={first} />}</FirstData>;
+}
+
+function Learn({ first }: { first: Answer<Lessons> | null }) {
   const { word } = useLocalSearchParams<{ word?: string }>();
-  const path = useLoad(useCallback(() => api.getLearnPath(), []));
-  const terms = useLoad(useCallback(() => api.listTerms(), []));
+  const path = useLoad(useCallback(() => api.getLearnPath(), []), first && { data: first.data.path });
+  const terms = useLoad(useCallback(() => api.listTerms(), []), first && { data: first.data.terms });
   const levels = path.data?.filter(({ articles }) => articles.length > 0) ?? [];
   const words = (
     <Band key="words" tone="surface" label="Words from A to Z">

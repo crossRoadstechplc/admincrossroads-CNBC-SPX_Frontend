@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Colors, Spacing } from '@/constants/theme';
+import { watchPath } from '@/hooks/paths';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import type { Content, Homepage } from '@/lib/types';
 
@@ -41,11 +42,7 @@ export function Stage({ stage, next }: { stage: NonNullable<Homepage['stage']>; 
               </AppText>
             ) : null}
             <View style={styles.button}>
-              <LinkButton
-                href={{ pathname: '/watch/[id]', params: { id: video.id } }}
-                label="Watch full video"
-                variant="accent"
-              />
+              <LinkButton href={watchPath(video)} label="Watch full video" variant="accent" />
             </View>
           </View>
           {next.length > 0 && (

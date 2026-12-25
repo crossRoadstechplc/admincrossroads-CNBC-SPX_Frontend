@@ -1,11 +1,15 @@
 import { useIsFocused, useLocalSearchParams } from 'expo-router';
-import type { GenerateMetadataFunction } from 'expo-router/server';
+import type { GenerateMetadataFunction, LoaderFunction } from 'expo-router/server';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Comments } from '@/components/comments';
 import { EngagementBar } from '@/components/engagement-bar';
+import { FirstData } from '@/components/first-data';
 import { Screen } from '@/components/screen';
+import { JsonLd } from '@/components/seo/json-ld';
+import { hiddenMeta, pageMeta, videoDescription, youtubeImage } from '@/components/seo/meta';
+import { breadcrumbs, videoData } from '@/components/seo/structured-data';
 import { StoryList, StoryRow, summary, videoStory } from '@/components/stories';
 import { TopicLink } from '@/components/topic-link';
 import { Transcript } from '@/components/transcript';
@@ -15,98 +19,84 @@ import { SectionTitle } from '@/components/ui/section-title';
 import { AppText } from '@/components/ui/text';
 import { VideoPlayer } from '@/components/video-player';
 import { APP_NAME, Colors, Layout, Spacing } from '@/constants/theme';
-import { errorMessage } from '@/hooks/errors';
+import type { Answer, First } from '@/hooks/first-types';
 import { formatDate } from '@/hooks/format';
+import { idFrom, watchPath } from '@/hooks/paths';
+import { firstData, forHead } from '@/hooks/server-data';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
+import { useLoad } from '@/hooks/use-load';
+import { useTopics } from '@/hooks/use-topics';
 import { api } from '@/lib/api';
 import type { Content } from '@/lib/types';
 
 const UNAVAILABLE = 'Video not available';
 const RAIL_SIZE = 8;
 
-/** Link previews. Runs on the server without a login, and private and missing videos look the same. */
-export const generateMetadata: GenerateMetadataFunction = async (request, params) => {
-  let content: Content | null = null;
-  try {
-    content = await api.getPublicContent(String(params.id));
-  } catch (error) {
-    // The page itself still loads and shows the problem. In production the server needs EXPO_PUBLIC_API_URL
-    // at run time too, because it is not built into server code.
-    console.error('Link preview failed:', error instanceof Error ? error.message : error);
-  }
-  if (!content || content.visibility !== 'public') {
-    return { title: `${UNAVAILABLE} | ${APP_NAME}`, robots: { index: false } };
-  }
-  const description = (content.caption || content.synopsis).replace(/\s+/g, ' ').slice(0, 200);
-  const image = content.youtubeId ? `https://i.ytimg.com/vi/${content.youtubeId}/hqdefault.jpg` : undefined;
-  return {
-    title: `${content.title} | ${APP_NAME}`,
-    description,
-    openGraph: {
-      title: content.title,
-      description,
-      siteName: APP_NAME,
-      type: 'video.other',
-      url: request ? request.url.split(/[?#]/)[0] : undefined,
-      images: image,
-    },
-    twitter: { card: image ? 'summary_large_image' : 'summary', title: content.title, description, images: image },
-  };
+/** Without a login, so private and missing videos look the same. */
+const getPublic = async (id: string) => {
+  const content = await api.getPublicContent(id);
+  return content?.visibility === 'public' ? content : null;
+};
+
+export const generateMetadata: GenerateMetadataFunction = async (_request, params) => {
+  const id = idFrom(params.id);
+  const found = await forHead(`video ${id}`, () => getPublic(id));
+  // The page itself still loads.
+  if (!found) return { title: APP_NAME };
+  const content = found.data;
+  if (!content) return hiddenMeta(UNAVAILABLE);
+  return pageMeta({
+    title: content.title,
+    shareTitle: content.isSample ? `Sample: ${content.title}` : content.title,
+    description: videoDescription(content),
+    path: watchPath(content),
+    image: youtubeImage(content.youtubeId),
+    index: !content.isSample,
+    openGraph: { type: 'video.other' },
+  });
+};
+
+export const loader: LoaderFunction<First<Content | null>> = (request, params) => {
+  const id = idFrom(params.id);
+  return firstData(request, `video ${id}`, () => getPublic(id), true);
 };
 
 export default function WatchScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  // A new id starts from scratch rather than showing the previous video's state.
-  return <Watch key={id} id={id} />;
+  return <FirstData<Content | null>>{(first) => <Loaded first={first} />}</FirstData>;
 }
 
-type State = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; content: Content | null };
+function Loaded({ first }: { first: Answer<Content | null> | null }) {
+  const id = idFrom(useLocalSearchParams<{ id: string }>().id);
+  const [firstId] = useState(id);
+  // A new id starts from scratch rather than showing the previous video's state.
+  return <Watch key={id} id={id} first={id === firstId ? first : null} />;
+}
 
-function Watch({ id }: { id: string }) {
-  const [state, setState] = useState<State>({ status: 'loading' });
-  const [attempt, setAttempt] = useState(0);
+function Watch({ id, first }: { id: string; first: Answer<Content | null> | null }) {
+  const { status, data: content, error, retry } = useLoad(useCallback(() => api.getPublicContent(id), [id]), first);
   const focused = useIsFocused();
   const breakpoint = useBreakpoint();
   const more = useMoreVideos(id);
+  const topic = useTopics().nameOf(content?.topic ?? null);
 
-  const load = useCallback(() => api.getPublicContent(id), [id]);
-  useEffect(() => {
-    let active = true;
-    load().then(
-      (content) => active && setState({ status: 'ready', content }),
-      (error) => active && setState({ status: 'error', message: errorMessage(error) }),
-    );
-    return () => {
-      active = false;
-    };
-  }, [load, attempt]);
-
-  if (state.status === 'loading') {
+  if (status === 'loading') {
     return (
       <Screen width="reading">
         <StateBlock loading />
       </Screen>
     );
   }
-  if (state.status === 'error') {
+  if (status === 'error') {
     return (
       <Screen title="Video" width="reading">
-        <StateBlock
-          title="This video could not be loaded"
-          message={state.message}
-          onRetry={() => {
-            setState({ status: 'loading' });
-            setAttempt((n) => n + 1);
-          }}
-        />
+        <StateBlock level={1} title="This video could not be loaded" message={error} onRetry={retry} />
       </Screen>
     );
   }
-  const { content } = state;
   if (!content) {
     return (
       <Screen title={UNAVAILABLE} width="reading">
-        <StateBlock title={UNAVAILABLE} message="It may have been removed, or the link may be wrong.">
+        <StateBlock level={1} title={UNAVAILABLE} message="It may have been removed, or the link may be wrong.">
           <LinkButton href="/videos" label="See all videos" variant="secondary" />
         </StateBlock>
       </Screen>
@@ -114,10 +104,22 @@ function Watch({ id }: { id: string }) {
   }
 
   const desktop = breakpoint === 'desktop';
-  const path = `/watch/${content.id}`;
+  const path = watchPath(content);
   const caption = summary(content, [content.caption]);
   return (
     <Screen title={content.title} band={<VideoPlayer video={content} active={focused} />}>
+      <JsonLd
+        data={[
+          videoData(content),
+          content.isSample
+            ? null
+            : breadcrumbs([
+                { name: 'Video', path: '/videos' },
+                ...(topic ? [{ name: topic, path: `/topic/${content.topic}` }] : []),
+                { name: content.title, path },
+              ]),
+        ]}
+      />
       <View style={[styles.page, desktop && styles.pageDesktop]}>
         <View style={[styles.article, desktop && styles.articleDesktop, more?.length === 0 && styles.articleAlone]}>
           <View style={styles.intro}>

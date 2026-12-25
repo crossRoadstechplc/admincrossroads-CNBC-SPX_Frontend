@@ -1,7 +1,7 @@
 import {
   ApiError, type Api, type Article, type ArticleSummary, type BankRates, type Comment, type Content, type CurrentUser, type Figure,
-  type FigureValue, type Homepage, type HomepageSettings, type LearnLevel, type Member, type Page, type RatesFeedStatus, type ReportedComment, type SearchResult,
-  type Term, type Topic, type TopicPage, type TranscriptDraft, type Writer, type YouTubeConnection,
+  type FigureValue, type Homepage, type HomepageSettings, type LearnLevel, type Member, type NewsOutlet, type NewsroomStatus, type Page, type RatesFeedStatus, type ReportedComment,
+  type ReviewCounts, type ReviewItem, type SearchResult, type SitemapItem, type Term, type Topic, type TopicPage, type TranscriptDraft, type Writer, type YouTubeConnection,
   type YouTubeFeedStatus,
 } from '../types';
 import { goToGoogle, requireInAppPath, takeReturn } from './google';
@@ -16,6 +16,12 @@ function withQuery(path: string, values: Record<string, string | undefined>) {
 }
 const withCursor = (path: string, cursor?: string) => withQuery(path, { cursor });
 const id = encodeURIComponent;
+
+/** The website and the server are updated separately. A server from before the newsroom leaves these out. */
+const withNewFields = (article: Article): Article => ({
+  ...article, sources: article.sources ?? [], seoTitle: article.seoTitle ?? '', seoDescription: article.seoDescription ?? '',
+  updatedAt: article.updatedAt ?? article.publishedAt ?? article.createdAt,
+});
 
 /** Talks to server/. Takes a getter so that nothing is needed until the first call. */
 export function createApi(getBaseUrl: () => string, tokens: TokenStore): Api {
@@ -103,6 +109,8 @@ export function createApi(getBaseUrl: () => string, tokens: TokenStore): Api {
   const save = <T>(path: string, itemId: string | null, input: unknown) =>
     itemId === null ? request<T>('POST', path, input) : request<T>('PUT', `${path}/${id(itemId)}`, input);
 
+  const readArticle = async (method: string, path: string, input?: unknown) => withNewFields(await request<Article>(method, path, input));
+
   const getSignInOptions = () => request<{ google: boolean }>('GET', '/api/config');
 
   return {
@@ -157,7 +165,8 @@ export function createApi(getBaseUrl: () => string, tokens: TokenStore): Api {
     getTopicPage: (slug) => orNull(request<TopicPage>('GET', `/api/topics/${id(slug)}`)),
     listArticles: ({ kind, topic }, cursor) =>
       request<Page<ArticleSummary>>('GET', withQuery('/api/articles', { kind, topic, cursor })),
-    getArticle: (articleId) => orNull(request<Article>('GET', `/api/articles/${id(articleId)}`)),
+    getArticle: (articleId) => orNull(readArticle('GET', `/api/articles/${id(articleId)}`)),
+    listSitemap: () => request<SitemapItem[]>('GET', '/api/sitemap'),
     getLearnPath: () => request<{ level: LearnLevel; articles: ArticleSummary[] }[]>('GET', '/api/learn'),
     listTerms: () => request<Term[]>('GET', '/api/terms'),
     listFigures: () => request<Figure[]>('GET', '/api/figures'),
@@ -196,9 +205,9 @@ export function createApi(getBaseUrl: () => string, tokens: TokenStore): Api {
 
     adminListArticles: ({ kind, topic }, cursor) =>
       request<Page<ArticleSummary>>('GET', withQuery('/api/admin/articles', { kind, topic, cursor })),
-    adminGetArticle: (articleId) => orNull(request<Article>('GET', `/api/admin/articles/${id(articleId)}`)),
-    adminCreateArticle: (input) => request<Article>('POST', '/api/admin/articles', input),
-    adminUpdateArticle: (articleId, input) => request<Article>('PATCH', `/api/admin/articles/${id(articleId)}`, input),
+    adminGetArticle: (articleId) => orNull(readArticle('GET', `/api/admin/articles/${id(articleId)}`)),
+    adminCreateArticle: (input) => readArticle('POST', '/api/admin/articles', input),
+    adminUpdateArticle: (articleId, input) => readArticle('PATCH', `/api/admin/articles/${id(articleId)}`, input),
     adminDeleteArticle: (articleId) => request('DELETE', `/api/admin/articles/${id(articleId)}`),
     adminOrderExplainers: (level, articleIds) => request('PUT', '/api/admin/explainers/order', { level, articleIds }),
     adminListTopics: () => request<Topic[]>('GET', '/api/admin/topics'),
@@ -228,6 +237,17 @@ export function createApi(getBaseUrl: () => string, tokens: TokenStore): Api {
     adminSaveHomepageDraft: (settings) => request('PUT', '/api/admin/homepage/draft', settings),
     adminPreviewHomepage: () => request<Homepage>('GET', '/api/admin/homepage/preview'),
     adminPublishHomepage: () => request('POST', '/api/admin/homepage/publish'),
+    adminListOutlets: () => request<NewsOutlet[]>('GET', '/api/admin/outlets'),
+    adminSaveOutlet: (outletId, input) => save<NewsOutlet>('/api/admin/outlets', outletId, input),
+    adminDeleteOutlet: (outletId) => request('DELETE', `/api/admin/outlets/${id(outletId)}`),
+    adminGetNewsroom: () => request<NewsroomStatus>('GET', '/api/admin/newsroom'),
+    adminSetNewsroom: (input) => request<NewsroomStatus>('PUT', '/api/admin/newsroom', input),
+    adminRunNewsroom: (hours) => request<NewsroomStatus>('POST', '/api/admin/newsroom/run', { hours }),
+    adminListReview: (type, cursor) => request<Page<ReviewItem>>('GET', withQuery('/api/admin/review', { type, cursor })),
+    adminCountReview: () => request<ReviewCounts>('GET', '/api/admin/review/count'),
+    adminGetReviewItem: (itemId) => orNull(request<ReviewItem>('GET', `/api/admin/review/${id(itemId)}`)),
+    adminPublishReviewed: (itemId, place) => request('POST', `/api/admin/review/${id(itemId)}/publish`, place),
+    adminRejectReviewed: (itemId) => request('POST', `/api/admin/review/${id(itemId)}/reject`),
     adminCountSamples: async () => (await request<{ count: number }>('GET', '/api/admin/samples')).count,
     adminDeleteSamples: () => request<{ deleted: number }>('DELETE', '/api/admin/samples'),
   };

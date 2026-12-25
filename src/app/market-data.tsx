@@ -1,27 +1,35 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import type { Metadata } from 'expo-router/server';
+import type { LoaderFunction, Metadata } from 'expo-router/server';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { BankRates } from '@/components/bank-rates';
 import { Change, FigureTag, sourceLine } from '@/components/figures';
+import { FirstData } from '@/components/first-data';
 import { LineChart } from '@/components/line-chart';
 import { Screen } from '@/components/screen';
+import { pageMeta } from '@/components/seo/meta';
 import { Button } from '@/components/ui/button';
 import { Choice } from '@/components/ui/choice';
 import { Notice, StateBlock } from '@/components/ui/notice';
 import { PageIntro } from '@/components/ui/page-intro';
 import { SectionTitle } from '@/components/ui/section-title';
 import { AppText } from '@/components/ui/text';
-import { APP_NAME, Colors, Layout, Spacing } from '@/constants/theme';
+import { Colors, Layout, Spacing } from '@/constants/theme';
+import type { Answer, First } from '@/hooks/first-types';
 import { formatAsOf, formatNumber, formatValue } from '@/hooks/format';
+import { firstData } from '@/hooks/server-data';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useLoad } from '@/hooks/use-load';
 import { api } from '@/lib/api';
 import type { Figure, FigureGroup, FigureValue } from '@/lib/types';
 
 export function generateMetadata(): Metadata {
-  return { title: `Market data | ${APP_NAME}`, description: 'Currencies, shares, commodities and bonds over time.' };
+  return pageMeta({
+    title: 'Market data',
+    description: 'Exchange rates of the birr, shares, commodities and bonds over time, each with its source and date.',
+    path: '/market-data',
+  });
 }
 
 const GROUPS = [
@@ -31,8 +39,14 @@ const GROUPS = [
   { value: 'bonds', label: 'Bonds' },
 ] as const satisfies { value: FigureGroup; label: string }[];
 
+export const loader: LoaderFunction<First<Figure[]>> = (request) => firstData(request, null, () => api.listFigures());
+
 export default function MarketDataScreen() {
-  const { status, data, error, retry } = useLoad(useCallback(() => api.listFigures(), []));
+  return <FirstData<Figure[]>>{(first) => <MarketData first={first} />}</FirstData>;
+}
+
+function MarketData({ first }: { first: Answer<Figure[]> | null }) {
+  const { status, data, error, retry } = useLoad(useCallback(() => api.listFigures(), []), first);
   return (
     <Screen
       title="Market data"

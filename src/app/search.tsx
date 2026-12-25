@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
+import { hiddenMeta } from '@/components/seo/meta';
 import { articleStory, StoryList, StoryRow, videoStory } from '@/components/stories';
 import { Button, LinkButton } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
@@ -13,7 +14,7 @@ import { StateBlock } from '@/components/ui/notice';
 import { SectionTitle } from '@/components/ui/section-title';
 import { AppText } from '@/components/ui/text';
 import { TermItem } from '@/components/word-list';
-import { APP_NAME, Colors, Spacing } from '@/constants/theme';
+import { Colors, Spacing } from '@/constants/theme';
 import { plural } from '@/hooks/format';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useLoad } from '@/hooks/use-load';
@@ -22,7 +23,7 @@ import { api } from '@/lib/api';
 import type { SearchResult } from '@/lib/types';
 
 export function generateMetadata(): Metadata {
-  return { title: `Search | ${APP_NAME}`, robots: { index: false } };
+  return hiddenMeta('Search');
 }
 
 const MIN = 2;

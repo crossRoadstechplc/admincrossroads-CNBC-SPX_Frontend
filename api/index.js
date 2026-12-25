@@ -2,7 +2,23 @@
 const { join } = require('node:path');
 const { createRequestHandler } = require('expo-server/adapter/vercel');
 
-// Link previews ask the API while the page is made. Values set in Vercel's dashboard win over this file.
+// The server asks the API for the pages' content, and needs the site's own address for search engines. Values set in
+// Vercel's dashboard win over this file.
 process.loadEnvFile(join(__dirname, '../.env.production'));
 
-module.exports = createRequestHandler({ build: join(__dirname, '../dist/server') });
+const handle = createRequestHandler({ build: join(__dirname, '../dist/server') });
+
+// Expo Router answers every page with 200. A page that is not there says so in this header (src/hooks/server-data.ts),
+// which becomes the real status here and is not sent.
+const STATUS = 'x-page-status';
+
+module.exports = (req, res) => {
+  const writeHead = res.writeHead;
+  res.writeHead = function (status, ...rest) {
+    const wanted = Number(res.getHeader(STATUS));
+    res.removeHeader(STATUS);
+    if (wanted === 503) res.setHeader('Retry-After', '30');
+    return writeHead.call(res, status === 200 && wanted ? wanted : status, ...rest);
+  };
+  return handle(req, res);
+};

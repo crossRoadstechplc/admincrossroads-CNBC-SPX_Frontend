@@ -1,5 +1,5 @@
 import { usePathname, useRouter, type Href } from 'expo-router';
-import { useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { FollowLink } from '@/components/ui/follow-link';
@@ -11,9 +11,16 @@ import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useSession } from '@/hooks/use-session';
 
 import { useFold } from './panel';
+import { refreshReviewCounts, useReviewCounts, waitingCount } from './review-counts';
 
 const MENU = [
-  { title: null, links: [{ href: '/admin', label: 'Overview' }] },
+  {
+    title: null,
+    links: [
+      { href: '/admin', label: 'Overview' },
+      { href: '/admin/review', label: 'To review' },
+    ],
+  },
   {
     title: 'Content',
     links: [
@@ -27,6 +34,7 @@ const MENU = [
   {
     title: 'Set up',
     links: [
+      { href: '/admin/outlets', label: 'News outlets' },
       { href: '/admin/topics', label: 'Topics' },
       { href: '/admin/writers', label: 'Writers' },
     ],
@@ -53,6 +61,11 @@ export function CmsMenu() {
   const pathname = usePathname();
   const router = useRouter();
   const superAdmin = Boolean(useSession().account?.isSuperAdmin);
+  const waiting = waitingCount(useReviewCounts());
+  // Things arrive by themselves, so the number is asked for again on every page.
+  useEffect(() => {
+    void refreshReviewCounts();
+  }, [pathname]);
   const [openAt, setOpenAt] = useState<string | null>(null);
   // Tied to the page it was opened on, so following a link closes it.
   const open = openAt === pathname;
@@ -73,7 +86,11 @@ export function CmsMenu() {
       .filter((link) => superAdmin || !('superAdmin' in link))
       .map(({ href, label }) => (
         <FollowLink key={href} href={href} replace={inside} onFollow={(event) => follow(event, href)}>
-          <MenuLink label={label} current={!isCurrent(pathname, href) ? undefined : href === pathname ? 'page' : 'true'} />
+          <MenuLink
+            label={label}
+            count={href === '/admin/review' ? waiting : 0}
+            current={!isCurrent(pathname, href) ? undefined : href === pathname ? 'page' : 'true'}
+          />
         </FollowLink>
       ));
     if (!group.title) return <View key="top">{shown}</View>;
@@ -98,12 +115,19 @@ export function CmsMenu() {
       <Pressable
         role="button"
         aria-expanded={open}
-        aria-label={`Admin menu. Current page: ${current?.label ?? 'none'}`}
+        aria-label={`Admin menu. Current page: ${current?.label ?? 'none'}.${waiting ? ` ${waiting} waiting for review.` : ''}`}
         onPress={() => setOpenAt(open ? null : pathname)}
         style={styles.toggle}>
         <AppText variant="label" color={Colors.onPrimary}>
           Admin menu
         </AppText>
+        {waiting > 0 && (
+          <View style={styles.count}>
+            <AppText variant="meta" color={Colors.primary} style={styles.bold}>
+              {waiting > 99 ? '99+' : waiting}
+            </AppText>
+          </View>
+        )}
         <AppText variant="small" color={Colors.mutedOnPrimary} numberOfLines={1} style={styles.toggleCurrent}>
           {current?.label}
         </AppText>
@@ -150,10 +174,16 @@ function Group({ title, current, children }: { title: string; current: boolean; 
 
 function MenuLink({
   label,
+  count,
   current,
   ...rest
-}: ComponentProps<typeof Pressable> & { label: string; current?: 'page' | 'true' }) {
-  const attributes = { 'aria-current': current };
+}: ComponentProps<typeof Pressable> & {
+  label: string;
+  /** How many things wait there. */
+  count: number;
+  current?: 'page' | 'true';
+}) {
+  const attributes = { 'aria-current': current, 'aria-label': count > 0 ? `${label}, ${count} waiting` : undefined };
   return (
     <Pressable
       {...rest}
@@ -166,6 +196,13 @@ function MenuLink({
       <AppText variant="label" color={Colors.onPrimary} style={current && styles.bold}>
         {label}
       </AppText>
+      {count > 0 && (
+        <View style={styles.count}>
+          <AppText variant="meta" color={Colors.primary} style={styles.bold}>
+            {count > 99 ? '99+' : count}
+          </AppText>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -199,9 +236,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md - 4,
     borderLeftWidth: 4,
     borderLeftColor: 'transparent',
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.sm,
   },
   linkOn: { backgroundColor: Colors.primaryPressed },
   linkCurrent: { borderLeftColor: Colors.accent },
+  count: { minWidth: 24, paddingHorizontal: 6, paddingVertical: 2, alignItems: 'center', backgroundColor: Colors.accent },
   bold: { fontFamily: Fonts.bold },
 });

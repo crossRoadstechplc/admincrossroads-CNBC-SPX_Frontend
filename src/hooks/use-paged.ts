@@ -12,15 +12,19 @@ interface State<T> {
   loadingMore: boolean;
 }
 
-/** Loads a cursor-paged list. `fetchPage` must be stable (useCallback or an api method wrapper). */
-export function usePaged<T extends { id: string }>(fetchPage: (cursor?: string) => Promise<Page<T>>) {
+/**
+ * Loads a cursor-paged list. `fetchPage` must be stable (useCallback or an api method wrapper). `first` is the first
+ * part when it came with the page, which is then not loaded again.
+ */
+export function usePaged<T extends { id: string }>(fetchPage: (cursor?: string) => Promise<Page<T>>, first?: Page<T> | null) {
   const [state, setState] = useState<State<T>>({
-    items: [],
-    cursor: null,
-    status: 'loading',
+    items: first?.items ?? [],
+    cursor: first?.nextCursor ?? null,
+    status: first ? 'ready' : 'loading',
     error: null,
     loadingMore: false,
   });
+  const given = useRef(first ? fetchPage : null);
   const run = useRef(0);
 
   /** `quiet` keeps the current items on screen while loading. */
@@ -72,13 +76,13 @@ export function usePaged<T extends { id: string }>(fetchPage: (cursor?: string) 
   );
 
   useEffect(() => {
-    void reload();
+    if (given.current !== fetchPage) void reload();
     return () => {
       // A counter, not a node: raising the latest value is what drops a page still loading.
       // eslint-disable-next-line react-hooks/exhaustive-deps
       run.current++;
     };
-  }, [reload]);
+  }, [reload, fetchPage]);
 
   return { ...state, hasMore: state.cursor !== null, reload, loadMore, setItems };
 }

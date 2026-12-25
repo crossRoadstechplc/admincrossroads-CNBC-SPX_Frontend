@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Colors, Fonts, Layout, Spacing } from '@/constants/theme';
-import { formatDay, formatNumber } from '@/hooks/format';
+import { formatDate, formatNumber } from '@/hooks/format';
 import type { BankRate, BankRates as Rates } from '@/lib/types';
 
 import { Difference } from './figures';
@@ -57,7 +57,7 @@ export function BankRates({ data, scrollHere }: { data: Rates; scrollHere: boole
 
   if (!rates.length) return null;
 
-  const day = formatDay(effectiveAt);
+  const day = formatDate(effectiveAt);
   // Two decimals, unless the banks' rates differ further down.
   const decimals = rates.some((rate) => [rate.buying, rate.selling].some((n) => Math.abs(n * 100 - Math.round(n * 100)) > 1e-6)) ? 4 : 2;
   const best = { buying: bestOf(rates, 'buying'), selling: bestOf(rates, 'selling') };

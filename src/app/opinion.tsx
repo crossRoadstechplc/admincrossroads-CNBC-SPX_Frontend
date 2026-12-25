@@ -1,24 +1,40 @@
-import type { Metadata } from 'expo-router/server';
-import { useCallback } from 'react';
+import type { LoaderFunction, Metadata } from 'expo-router/server';
 import { StyleSheet, View } from 'react-native';
 
+import { FirstData } from '@/components/first-data';
 import { LoadMore } from '@/components/load-more';
 import { Screen } from '@/components/screen';
+import { pageMeta } from '@/components/seo/meta';
 import { Grid } from '@/components/stories';
 import { StateBlock } from '@/components/ui/notice';
 import { PageIntro } from '@/components/ui/page-intro';
 import { VoiceCard } from '@/components/voice-card';
-import { APP_NAME, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
+import type { Answer, First } from '@/hooks/first-types';
+import { firstData } from '@/hooks/server-data';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { usePaged } from '@/hooks/use-paged';
 import { api } from '@/lib/api';
+import type { ArticleSummary, Page } from '@/lib/types';
 
 export function generateMetadata(): Metadata {
-  return { title: `Opinion | ${APP_NAME}`, description: 'Writers on money, markets and policy.' };
+  return pageMeta({
+    title: 'Opinion',
+    description: 'Writers on money, markets and policy in Ethiopia and Africa. These are their own views.',
+    path: '/opinion',
+  });
 }
 
+const fetchPage = (cursor?: string) => api.listArticles({ kind: 'opinion' }, cursor);
+
+export const loader: LoaderFunction<First<Page<ArticleSummary>>> = (request) => firstData(request, null, () => fetchPage());
+
 export default function OpinionScreen() {
-  const list = usePaged(useCallback((cursor?: string) => api.listArticles({ kind: 'opinion' }, cursor), []));
+  return <FirstData<Page<ArticleSummary>>>{(first) => <Opinion first={first} />}</FirstData>;
+}
+
+function Opinion({ first }: { first: Answer<Page<ArticleSummary>> | null }) {
+  const list = usePaged(fetchPage, first?.data);
   const breakpoint = useBreakpoint();
   const { items, status, error, reload } = list;
   // One piece opens the page where there is room for it.

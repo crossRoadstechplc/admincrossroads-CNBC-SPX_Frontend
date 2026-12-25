@@ -6,20 +6,21 @@ import { StyleSheet, View, type TextInput } from 'react-native';
 import { GoogleSignIn } from '@/components/google-sign-in';
 import { TextLink } from '@/components/legal';
 import { Screen } from '@/components/screen';
+import { hiddenMeta } from '@/components/seo/meta';
 import { Button } from '@/components/ui/button';
 import { Choice } from '@/components/ui/choice';
 import { Field } from '@/components/ui/field';
 import { Notice, StateBlock } from '@/components/ui/notice';
 import { SectionTitle } from '@/components/ui/section-title';
 import { AppText } from '@/components/ui/text';
-import { APP_NAME, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { errorMessage } from '@/hooks/errors';
 import { safeNext, type LoginReason } from '@/hooks/safe-next';
 import { useSession } from '@/hooks/use-session';
 import { api } from '@/lib/api';
 
 export function generateMetadata(): Metadata {
-  return { title: `Log in | ${APP_NAME}`, robots: { index: false } };
+  return hiddenMeta('Log in');
 }
 
 const MODES = [

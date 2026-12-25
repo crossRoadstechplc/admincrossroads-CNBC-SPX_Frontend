@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Colors, Spacing } from '@/constants/theme';
+import { articlePath } from '@/hooks/paths';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import type { ArticleSummary, Homepage } from '@/lib/types';
 
@@ -26,7 +27,7 @@ export function TopStories({ five, story }: { five: Homepage['five']; story: Art
                 {five.map(({ articleId, line }, index) => (
                   <HoverLink
                     key={articleId}
-                    href={{ pathname: '/article/[id]', params: { id: articleId } }}
+                    href={articlePath({ id: articleId, title: line })}
                     look={styles.line}
                     render={(color) => (
                       <>

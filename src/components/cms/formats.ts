@@ -1,3 +1,4 @@
+import { formatDate, formatTime } from '@/hooks/format';
 import type { Page } from '@/lib/types';
 
 const two = (n: number) => String(n).padStart(2, '0');
@@ -14,6 +15,21 @@ export function formatDateTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
   return date.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+const MINUTE = 60_000;
+
+/**
+ * A time that something must not be tried before, in Ethiopia whatever clock the reader has: up to the next full minute,
+ * with the day as seen from `now`. Null when there is no such time, or when it has passed.
+ */
+export function formatNotBefore(iso: string | null | undefined, now: number): { time: string; day: string } | null {
+  const at = Math.ceil(Date.parse(iso ?? '') / MINUTE) * MINUTE;
+  if (!(at > now)) return null;
+  const rounded = new Date(at).toISOString();
+  const date = formatDate(rounded);
+  const isDay = (days: number) => date === formatDate(new Date(now + days * 1440 * MINUTE).toISOString());
+  return { time: formatTime(rounded), day: isDay(0) ? 'today' : isDay(1) ? 'tomorrow' : `on ${date}` };
 }
 
 /** 95 becomes "1:35", and 3700 "1:01:40". */

@@ -88,7 +88,7 @@ export function AppHeader() {
   }, [open]);
 
   // Replaced rather than stacked, so an abandoned editor does not stay open underneath.
-  const replace = /^\/admin\/(homepage$|new$|(articles|videos)\/.)/.test(pathname);
+  const replace = /^\/admin\/(homepage$|new$|(articles|videos|review)\/.)/.test(pathname);
 
   /** Asks about unsaved changes before following a link out of an editor. */
   const follow: Follow = (href) => (event) => {

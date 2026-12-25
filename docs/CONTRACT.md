@@ -101,3 +101,21 @@ Ownership for this stage:
 - The official National Bank of Ethiopia rate becomes the automatic market figure "US dollar", so the board, chart, topics and articles use it unchanged. Commercial bank rates are a separate table on the Currencies part of `/market-data`.
 - On 2026-12-23 the bank rates were dated 2026-11-23 although the service said it synced a day earlier. So every set shows its own date, and an old one is called old.
 - When the service fails or sends something odd, the last good values stay, with their date.
+
+## Newsroom: drafts from other outlets, one review page, SEO (user's decisions, 2026-12-24)
+Flow: admins keep a list of media outlet links in the CMS; the server reads their new stories; an AI picks business and Ethiopia related ones and drafts an original article with category and suggested pages; a person logged in as admin reviews, edits and publishes. The AI never publishes: only a person's action on the API makes a draft public.
+
+- The public site and the public API never say that content was prepared with AI (user's decision) and never credit a made-up writer. News always names its sources, with links, under the text. A public news article (not a sample) needs at least one source; the API enforces it.
+- Drafts are original writing from facts, never a rewording or copy. Pictures of outlets are not used. Kinds: news and explainer, never opinion.
+- Drafts are ordinary private articles that wait for review, so the normal editor, preview and rules apply. Waiting items are left out of `adminListArticles` until reviewed.
+- `/admin/review` holds everything that waits: article drafts, new videos that arrived by themselves from YouTube, and a count with link for reported comments. `/admin/review/[id]` is one draft with its editor, sources, facts and suggested pages.
+- `/admin/outlets` holds the outlet links (add, change, switch, remove) and the drafting settings (switch, daily limit, fetch now, status).
+- Suggested pages: the topic page (`topic`), Learn (`kind` explainer with `level`), homepage place (`homePlace`), linked video, words and figures. The reviewer can change every one before publishing.
+- Outlets that forbid it (robots.txt, refusal, login) are not read, and no way around that is built. Requests are few and name themselves as an automatic reader.
+- What outlets write is untrusted: it can never change settings, add links other than the source, or publish.
+- The AI service is behind one small interface in the server. First: Google Gemini's free plan (`GEMINI_API_KEY`). At launch probably a paid one. Only public news text is sent to it, never anything about users.
+- The free plan allows 20 requests a day (about 1 for a round and 1 to 2 for each draft). `NewsroomStatus` tells the admin when to fetch: `aiReadyAt` is when the AI accepts requests again, known from its last refusal (null: no limit reached, unknown, or passed), and `bestFetchAt` is the next midnight in California, when the daily count starts again (null without an AI key). Both only inform: "Fetch now" and the automatic rounds work as before. Once `aiReadyAt` has passed, the problem about the limit is gone too.
+- Automatic rounds use only stories of the past 24 hours about business and Ethiopia. "Fetch now" (`POST /api/admin/newsroom/run` with `{ hours: 24 | 36 | 72 }`, 24 when left out) uses that time frame, looks again at stories that were not chosen before (never drafted or rejected ones), and also accepts the topics in `extraTopics` (`PUT /api/admin/newsroom`; at most 10, each 2 to 60 characters, no doubles). An article about an added topic still gets one of the six topics of the site. The time frame and topics are fixed when a round starts.
+
+SEO groundwork: the launch domain is undecided. `EXPO_PUBLIC_SITE_URL` in `.env.production` is the only place in the web app that holds the site's address (now https://cnbc-spx.vercel.app); the server uses `APP_URL`. The site stays hidden from search engines (`X-Robots-Tag: noindex` in `vercel.json`) until launch.
+- Addresses: `/article/<title-in-words>-<id>` and `/watch/<title-in-words>-<id>`. The id at the end decides; the bare id and old titles keep working, and the canonical address names the current one.

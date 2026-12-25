@@ -448,5 +448,17 @@ export function createApi(getClient: () => SupabaseClient, getConnection: () => 
     adminGetYouTubeFeed: onlyInExpress,
     adminCheckYouTubeFeed: onlyInExpress,
     adminSetYouTubeFeed: onlyInExpress,
+    listSitemap: onlyInExpress,
+    adminListOutlets: onlyInExpress,
+    adminSaveOutlet: onlyInExpress,
+    adminDeleteOutlet: onlyInExpress,
+    adminGetNewsroom: onlyInExpress,
+    adminSetNewsroom: onlyInExpress,
+    adminRunNewsroom: onlyInExpress,
+    adminListReview: onlyInExpress,
+    adminCountReview: onlyInExpress,
+    adminGetReviewItem: onlyInExpress,
+    adminPublishReviewed: onlyInExpress,
+    adminRejectReviewed: onlyInExpress,
   };
 }
