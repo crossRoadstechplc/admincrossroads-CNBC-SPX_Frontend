@@ -1,6 +1,6 @@
 import {
   ApiError, type Api, type Article, type ArticleSummary, type BankRates, type Comment, type Content, type CurrentUser, type Figure,
-  type FigureValue, type Homepage, type HomepageSettings, type LearnLevel, type Member, type NewsOutlet, type NewsroomStatus, type Page, type RatesFeedStatus, type ReportedComment,
+  type FigureValue, type Homepage, type HomepageSettings, type LearnLevel, type MarketGroup, type Member, type NewsOutlet, type NewsroomStatus, type Page, type PricesAdmin, type RatesFeedStatus, type ReportedComment,
   type ReviewCounts, type ReviewItem, type SearchResult, type SitemapItem, type Term, type Topic, type TopicPage, type TranscriptDraft, type Writer, type YouTubeConnection,
   type YouTubeFeedStatus,
 } from '../types';
@@ -250,5 +250,20 @@ export function createApi(getBaseUrl: () => string, tokens: TokenStore): Api {
     adminRejectReviewed: (itemId) => request('POST', `/api/admin/review/${id(itemId)}/reject`),
     adminCountSamples: async () => (await request<{ count: number }>('GET', '/api/admin/samples')).count,
     adminDeleteSamples: () => request<{ deleted: number }>('DELETE', '/api/admin/samples'),
+
+    listPrices: async () => (await orNull(request<MarketGroup[]>('GET', '/api/prices'))) ?? [],
+    getPriceHistory: (itemId) => request<{ asOf: string; value: number }[]>('GET', `/api/prices/${id(itemId)}/history`),
+    adminGetPrices: () => request<PricesAdmin>('GET', '/api/admin/prices'),
+    adminSetPrices: (input) => request('PUT', '/api/admin/prices', input),
+    adminRunPrices: (kind) => request('POST', '/api/admin/prices/run', kind ? { kind } : {}),
+    adminSavePriceSource: (sourceId, input) => save('/api/admin/prices/sources', sourceId, input),
+    adminDeletePriceSource: (sourceId) => request('DELETE', `/api/admin/prices/sources/${id(sourceId)}`),
+    adminOrderPriceSources: (kind, ids) => request('PUT', '/api/admin/prices/sources/order', { kind, ids }),
+    adminSavePriceItem: (itemId, input) => save('/api/admin/prices/items', itemId, input),
+    adminDeletePriceItem: (itemId) => request('DELETE', `/api/admin/prices/items/${id(itemId)}`),
+    adminOrderPriceItems: (kind, ids) => request('PUT', '/api/admin/prices/items/order', { kind, ids }),
+    adminTypePrice: (itemId, price) => request('POST', `/api/admin/prices/items/${id(itemId)}/value`, price),
+    adminApprovePrices: (ids) => request('POST', '/api/admin/prices/approve', { ids }),
+    adminRejectPrices: (ids) => request('POST', '/api/admin/prices/reject', { ids }),
   };
 }

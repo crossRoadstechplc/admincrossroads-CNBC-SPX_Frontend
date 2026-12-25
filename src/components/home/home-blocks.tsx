@@ -2,6 +2,8 @@ import type { HomeBlock, Homepage } from '@/lib/types';
 
 import { Board } from './board';
 import { FollowTheMoney } from './follow-the-money';
+import { hasMarkets } from './market-words';
+import { MarketsToday } from './markets-today';
 import { Stage } from './stage';
 import { StartHere } from './start-here';
 import { TopStories } from './top-stories';
@@ -18,7 +20,11 @@ function Block({ block, home }: { block: HomeBlock; home: Homepage }) {
     case 'stage':
       return home.stage && <Stage stage={home.stage} next={home.nextVideos} />;
     case 'board':
-      return home.board.length > 0 && <Board figures={home.board} />;
+      return hasMarkets(home) ? (
+        <MarketsToday groups={home.markets!} />
+      ) : (
+        home.board.length > 0 && <Board figures={home.board} />
+      );
     case 'top':
       return (home.topStory || home.five.length > 0) && <TopStories five={home.five} story={home.topStory} />;
     case 'topics':

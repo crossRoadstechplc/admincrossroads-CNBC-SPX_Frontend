@@ -28,6 +28,7 @@ const MENU = [
       { href: '/admin/articles', label: 'Articles' },
       { href: '/admin/videos', label: 'Videos' },
       { href: '/admin/learn', label: 'Learn' },
+      { href: '/admin/prices', label: 'Prices' },
       { href: '/admin/market-data', label: 'Market data' },
     ],
   },

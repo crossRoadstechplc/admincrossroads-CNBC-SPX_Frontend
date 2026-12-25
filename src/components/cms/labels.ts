@@ -32,7 +32,7 @@ export const groupName = (group: FigureGroup) => GROUPS.find((g) => g.value === 
 
 export const BLOCKS: Record<HomeBlock, { name: string; about: string }> = {
   stage: { name: 'Stage', about: 'The large looping video, with three next videos.' },
-  board: { name: 'Market board', about: 'The figures marked "on the homepage" in Market data.' },
+  board: { name: 'Markets today', about: 'Currencies, commodities and shares marked for the homepage under Prices. Until there are any, the figures from Market data.' },
   top: { name: 'Top story and Today in five', about: 'The top story beside up to five short lines.' },
   topics: { name: 'Follow the money', about: 'Each topic with a video, an article and an explainer.' },
   start: { name: 'Start here', about: 'The learning path, from the explainers.' },

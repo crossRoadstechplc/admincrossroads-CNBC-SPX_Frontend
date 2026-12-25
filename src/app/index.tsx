@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { FirstData } from '@/components/first-data';
 import { HomeBlocks } from '@/components/home/home-blocks';
+import { hasMarkets } from '@/components/home/market-words';
 import { Screen } from '@/components/screen';
 import { JsonLd } from '@/components/seo/json-ld';
 import { pageMeta } from '@/components/seo/meta';
@@ -28,6 +29,7 @@ export const loader: LoaderFunction<First<Homepage>> = (request) => firstData(re
 const isEmpty = (home: Homepage) =>
   !home.stage &&
   !home.board.length &&
+  !hasMarkets(home) &&
   !home.topStory &&
   !home.five.length &&
   !home.start.length &&

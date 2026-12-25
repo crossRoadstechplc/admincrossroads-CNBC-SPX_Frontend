@@ -23,6 +23,7 @@ export function Picture({
   seed,
   video,
   large = false,
+  now = false,
 }: {
   imageUrl?: string | null;
   /** Leave empty beside a headline that says the same. */
@@ -34,6 +35,8 @@ export function Picture({
   /** Shows the play mark. */
   video?: boolean;
   large?: boolean;
+  /** The main picture of a page: loaded straight away instead of when it scrolls into view. */
+  now?: boolean;
 }) {
   const urls = [
     ...(imageUrl?.startsWith('https://') ? [imageUrl] : []),
@@ -56,6 +59,7 @@ export function Picture({
           source={{ uri: url }}
           style={styles.image}
           contentFit="cover"
+          {...(now && { loading: 'eager', priority: 'high' })}
           alt={described ? alt : ''}
           onLoad={({ source }) => url !== imageUrl && source.width > 0 && source.width <= MISSING_WIDTH && fail(url)}
           onError={() => fail(url)}

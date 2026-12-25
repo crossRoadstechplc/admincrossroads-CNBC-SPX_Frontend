@@ -1,12 +1,13 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { LoaderFunction, Metadata } from 'expo-router/server';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { BankRates } from '@/components/bank-rates';
 import { Change, FigureTag, sourceLine } from '@/components/figures';
 import { FirstData } from '@/components/first-data';
 import { LineChart } from '@/components/line-chart';
+import { Prices } from '@/components/prices';
 import { Screen } from '@/components/screen';
 import { pageMeta } from '@/components/seo/meta';
 import { Button } from '@/components/ui/button';
@@ -22,12 +23,12 @@ import { firstData } from '@/hooks/server-data';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { useLoad } from '@/hooks/use-load';
 import { api } from '@/lib/api';
-import type { Figure, FigureGroup, FigureValue } from '@/lib/types';
+import type { Figure, FigureGroup, FigureValue, MarketGroup } from '@/lib/types';
 
 export function generateMetadata(): Metadata {
   return pageMeta({
     title: 'Market data',
-    description: 'Exchange rates of the birr, shares, commodities and bonds over time, each with its source and date.',
+    description: 'Today’s exchange rates of the birr, commodity prices and Ethiopian shares, and how they moved, each with its source and date.',
     path: '/market-data',
   });
 }
@@ -39,27 +40,68 @@ const GROUPS = [
   { value: 'bonds', label: 'Bonds' },
 ] as const satisfies { value: FigureGroup; label: string }[];
 
-export const loader: LoaderFunction<First<Figure[]>> = (request) => firstData(request, null, () => api.listFigures());
-
-export default function MarketDataScreen() {
-  return <FirstData<Figure[]>>{(first) => <MarketData first={first} />}</FirstData>;
+/** Null for a part that could not be loaded. */
+interface Data {
+  figures: Figure[] | null;
+  prices: MarketGroup[] | null;
 }
 
-function MarketData({ first }: { first: Answer<Figure[]> | null }) {
-  const { status, data, error, retry } = useLoad(useCallback(() => api.listFigures(), []), first);
+async function load(): Promise<Data> {
+  const [figures, prices] = await Promise.allSettled([api.listFigures(), api.listPrices()]);
+  // One part is better than none.
+  if (figures.status === 'rejected' && prices.status === 'rejected') throw figures.reason;
+  return { figures: figures.status === 'fulfilled' ? figures.value : null, prices: prices.status === 'fulfilled' ? prices.value : null };
+}
+
+export const loader: LoaderFunction<First<Data>> = (request) => firstData(request, null, load);
+
+export default function MarketDataScreen() {
+  return <FirstData<Data>>{(first) => <MarketData first={first} />}</FirstData>;
+}
+
+function MarketData({ first }: { first: Answer<Data> | null }) {
+  const { status, data, error, retry } = useLoad(load, first);
+  const params = useLocalSearchParams<{ figure?: string; prices?: string; price?: string }>();
+  const groups = data?.prices?.filter((group) => group.items.length > 0) ?? [];
+  const figures = data?.figures ?? [];
   return (
     <Screen
       title="Market data"
-      top={<PageIntro title="Market data" text="How prices and rates have moved. Each figure shows its source and time." />}>
+      top={<PageIntro title="Market data" text="Prices and rates today, and how they have moved. Each one shows its source and date." />}>
       {status === 'loading' && <StateBlock loading />}
       {status === 'error' && <StateBlock title="Market data could not be loaded" message={error} onRetry={retry} />}
-      {status === 'ready' &&
-        (data.length ? (
-          <Figures figures={data} />
-        ) : (
-          <StateBlock title="No figures yet" message="Market figures will appear here." />
-        ))}
+      {status === 'ready' && (
+        <>
+          {!data.prices && <StateBlock title="Today’s prices could not be loaded" onRetry={retry} />}
+          {groups.length > 0 && <Prices groups={groups} startAt={params.prices} startOpen={params.price} />}
+          {!data.figures && <StateBlock title="The figures over time could not be loaded" onRetry={retry} />}
+          {figures.length > 0 && (
+            <FiguresPart titled={groups.length > 0} scrollHere={groups.length > 0 && Boolean(params.figure)}>
+              <Figures figures={figures} />
+            </FiguresPart>
+          )}
+          {data.prices && data.figures && !groups.length && !figures.length && (
+            <StateBlock title="No figures yet" message="Market figures will appear here." />
+          )}
+        </>
+      )}
     </Screen>
+  );
+}
+
+/** The figures under the prices. */
+function FiguresPart({ titled, scrollHere, children }: { titled: boolean; scrollHere: boolean; children: ReactNode }) {
+  const top = useRef<ComponentRef<typeof View>>(null);
+  const [came] = useState(scrollHere);
+  useEffect(() => {
+    // A link to one figure starts there. Choosing another one later does not move the page. Exists on web only.
+    if (came) (top.current as unknown as Partial<HTMLElement> | null)?.scrollIntoView?.();
+  }, [came]);
+  return (
+    <View ref={top} style={styles.figures}>
+      {titled && <SectionTitle>More figures</SectionTitle>}
+      {children}
+    </View>
   );
 }
 
@@ -270,6 +312,7 @@ function ValueTable({ figure, values }: { figure: Figure; values: FigureValue[] 
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  figures: { gap: Spacing.lg },
   shrink: { flexShrink: 1 },
   page: { gap: Spacing.xl },
   pageDesktop: { flexDirection: 'row', gap: 40 },

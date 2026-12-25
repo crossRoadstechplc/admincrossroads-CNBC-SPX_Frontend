@@ -407,12 +407,125 @@ export interface HomepageSettings {
   blocks: { block: HomeBlock; visible: boolean }[];
 }
 
+export type PriceKind = 'currency' | 'commodity' | 'share';
+
+/** What one outlet, or an admin, says something costs. */
+export interface Price {
+  /** Null when an admin typed it. */
+  sourceId: string | null;
+  sourceName: string;
+  sourceUrl: string | null;
+  /** For a currency: buying, in birr for one unit. */
+  value: number;
+  /** Only for currencies. */
+  selling: number | null;
+  /** Against the day before it from the same source. */
+  changePercent: number | null;
+  asOf: string;
+}
+
+export interface PricedItem {
+  id: string;
+  kind: PriceKind;
+  name: string;
+  /** Such as "USD" or "TELE". May be empty. */
+  code: string;
+  unit: string;
+  decimals: number;
+  price: Price;
+  /** The other outlets, to compare. Always empty on the homepage. */
+  others: Price[];
+}
+
+export interface MarketGroup {
+  kind: PriceKind;
+  items: PricedItem[];
+  /** All visible items with a price, also those that are not in `items`. */
+  total: number;
+  /** How many of all of them rose, fell or stayed the same. Without those that have no day before. */
+  moves: { up: number; down: number; same: number };
+}
+
+export interface PriceSourceInput {
+  /** Cannot be changed later. */
+  kind: PriceKind;
+  name: string;
+  /** https address. */
+  url: string;
+  enabled: boolean;
+}
+
+export interface PriceSource extends PriceSourceInput {
+  id: string;
+  position: number;
+  lastCheckedAt: string | null;
+  lastSuccessAt: string | null;
+  /** Plain words, or null when the last check worked. */
+  problem: string | null;
+}
+
+/** A price that waits for a person: the first one of an item from an outlet, or a big jump. */
+export interface HeldPrice {
+  id: string;
+  sourceName: string;
+  sourceUrl: string | null;
+  value: number;
+  selling: number | null;
+  asOf: string;
+  previous: number | null;
+  reason: 'first' | 'jump';
+}
+
+export interface PriceItemInput {
+  kind: PriceKind;
+  name: string;
+  code: string;
+  unit: string;
+  decimals: number;
+  /** At most 5 of a kind. */
+  onHome: boolean;
+  visible: boolean;
+}
+
+export interface PriceItem extends PriceItemInput {
+  id: string;
+  position: number;
+  current: Price | null;
+  held: HeldPrice[];
+  problem: string | null;
+}
+
+/** A price that an admin types. It is live at once. */
+export interface TypedPrice {
+  value: number;
+  selling?: number;
+  asOf: string;
+  sourceName: string;
+  sourceUrl?: string;
+}
+
+export interface PricesAdmin {
+  automatic: boolean;
+  /** A round is going on now: ask again in a few seconds. */
+  running: boolean;
+  lastRunAt: string | null;
+  problem: string | null;
+  /** False when the server has no AI key. Plain tables are read all the same. */
+  aiAvailable: boolean;
+  aiReadyAt: string | null;
+  sources: PriceSource[];
+  items: PriceItem[];
+}
+
 /** The homepage ready to show: private and deleted items are already left out. */
 export interface Homepage {
   blocks: HomeBlock[];
   stage: { video: Content; headline: string; summary: string; startSeconds: number; endSeconds: number | null } | null;
   nextVideos: Content[];
+  /** Shown instead of `markets` when there are none. */
   board: Figure[];
+  /** Missing on a server from before the prices. */
+  markets?: MarketGroup[];
   five: { articleId: string; line: string }[];
   topStory: ArticleSummary | null;
   /** Visible topics in order; each part is null when there is nothing yet. */
@@ -584,4 +697,26 @@ export interface Api {
   adminCountSamples(): Promise<number>;
   /** Permanently removes everything marked as a sample. */
   adminDeleteSamples(): Promise<{ deleted: number }>;
+
+  /** Every visible item with a price. Empty on a server from before the prices. */
+  listPrices(): Promise<MarketGroup[]>;
+  /** Oldest first, from the outlet that is shown. */
+  getPriceHistory(itemId: string): Promise<{ asOf: string; value: number }[]>;
+  // Every change below is followed by adminGetPrices, which has the result.
+  adminGetPrices(): Promise<PricesAdmin>;
+  adminSetPrices(input: { automatic: boolean }): Promise<void>;
+  /** Starts reading the outlets and does not wait for the end. Everything without a kind. */
+  adminRunPrices(kind?: PriceKind): Promise<void>;
+  adminSavePriceSource(id: string | null, input: PriceSourceInput): Promise<void>;
+  adminDeletePriceSource(id: string): Promise<void>;
+  /** All ids of that kind. */
+  adminOrderPriceSources(kind: PriceKind, ids: string[]): Promise<void>;
+  adminSavePriceItem(id: string | null, input: PriceItemInput): Promise<void>;
+  adminDeletePriceItem(id: string): Promise<void>;
+  /** All ids of that kind. */
+  adminOrderPriceItems(kind: PriceKind, ids: string[]): Promise<void>;
+  adminTypePrice(itemId: string, price: TypedPrice): Promise<void>;
+  /** Makes held prices live, or throws them away. */
+  adminApprovePrices(ids: string[]): Promise<void>;
+  adminRejectPrices(ids: string[]): Promise<void>;
 }

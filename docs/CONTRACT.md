@@ -119,3 +119,55 @@ Flow: admins keep a list of media outlet links in the CMS; the server reads thei
 
 SEO groundwork: the launch domain is undecided. `EXPO_PUBLIC_SITE_URL` in `.env.production` is the only place in the web app that holds the site's address (now https://cnbc-spx.vercel.app); the server uses `APP_URL`. The site stays hidden from search engines (`X-Robots-Tag: noindex` in `vercel.json`) until launch.
 - Addresses: `/article/<title-in-words>-<id>` and `/watch/<title-in-words>-<id>`. The id at the end decides; the bare id and old titles keep working, and the canonical address names the current one.
+
+## Prices: currencies, commodities and shares (approved by the user on 2026-12-25)
+The homepage part `board` now shows "Markets today": three cards (Currencies, Commodities, Shares). The current colors and design stay. Outlets for all three are managed on `/admin/prices`, all with the same structure. Server: `server/migrations/010_prices.sql`, `server/src/prices/`.
+
+```ts
+export type PriceKind = 'currency' | 'commodity' | 'share';
+export interface Price {
+  sourceId: string | null; // null: typed by an admin
+  sourceName: string; sourceUrl: string | null;
+  value: number;           // currency: buying, in birr for one unit
+  selling: number | null;  // currency only
+  changePercent: number | null; // against the day before it from the same source
+  asOf: string;
+}
+export interface PricedItem { id: string; kind: PriceKind; name: string; code: string; unit: string; decimals: number; price: Price; others: Price[] }
+// moves: how many of all visible items rose, fell or stayed, as rounded to two decimals. Items without a day before are not counted.
+export interface MarketGroup { kind: PriceKind; items: PricedItem[]; total: number; moves: { up: number; down: number; same: number } }
+
+export interface PriceSource { id: string; kind: PriceKind; name: string; url: string; enabled: boolean; position: number; lastCheckedAt: string | null; lastSuccessAt: string | null; problem: string | null }
+export interface HeldPrice { id: string; sourceName: string; sourceUrl: string | null; value: number; selling: number | null; asOf: string; previous: number | null; reason: 'first' | 'jump' }
+export interface PriceItemInput { kind: PriceKind; name: string; code: string; unit: string; decimals: number; onHome: boolean; visible: boolean }
+export interface PriceItem extends PriceItemInput { id: string; position: number; current: Price | null; held: HeldPrice[]; problem: string | null }
+export interface PricesAdmin { automatic: boolean; running: boolean; lastRunAt: string | null; problem: string | null; aiAvailable: boolean; aiReadyAt: string | null; sources: PriceSource[]; items: PriceItem[] }
+```
+
+| Route | What |
+|---|---|
+| `GET /api/homepage` | also `markets: MarketGroup[]`: items on the homepage, at most 5 a group, `others: []`. `total` counts all visible items with a price. Groups without a price are left out. `board` stays for old pages |
+| `GET /api/prices` | `MarketGroup[]`, every visible item with a price, with `others` (the other outlets) |
+| `GET /api/prices/:id/history` | `{ asOf, value }[]`, oldest first, from the outlet that is shown |
+| `GET /api/admin/prices` | `PricesAdmin` |
+| `PUT /api/admin/prices` | `{ automatic }` |
+| `POST /api/admin/prices/run` | `{ kind? }`; answers like the newsroom's run, 409 while one is going on |
+| `POST /api/admin/prices/sources`, `PUT`/`DELETE .../sources/:id` | `{ kind, name, url, enabled }` (kind cannot change) |
+| `PUT /api/admin/prices/sources/order`, `PUT .../items/order` | `{ kind, ids }`, all ids of that kind |
+| `POST /api/admin/prices/items`, `PUT`/`DELETE .../items/:id` | `PriceItemInput` |
+| `POST /api/admin/prices/items/:id/value` | `{ value, selling?, asOf, sourceName, sourceUrl? }`, typed by an admin, live at once |
+| `POST /api/admin/prices/approve`, `.../reject` | `{ ids }` of held prices |
+
+Rules:
+- **What is shown:** the first enabled outlet in order whose live price is at most 3 days old, else the newest live price. A typed price wins when its day is the same or later.
+- **Reading:** same web rules as the newsroom (https only, no private addresses, robots.txt, size and time limits). Tables are read without AI first: the row with the code or name and its numbers. AI is used only for what that did not find, at most one request per outlet and round, because 20 free requests a day are shared with the news drafts.
+- **Trust:** a number from the AI counts only if it stands in the page's text, near the item's name. Nothing is guessed: not found means "Not found in any outlet" and the last price stays with its date.
+- **Held for a person:** the first price of an item from an outlet, and a jump of more than 10% (currency) or 15% (commodity, share). Everything else goes live by itself. This holds for prices only: news drafts still always need a person.
+- **When:** once a day by itself after 9:00 in Addis Ababa, shares after 17:00. By hand at any time.
+- **Seeded:** currencies USD, EUR, GBP, AED, CNY (homepage), SAR, CHF, CAD, JPY, KES. Outlets Bank of Abyssinia `https://www.bankofabyssinia.com/exchange-rate-2/` and Dashen Bank `https://dashenbanksc.com/daily-exchange-rates/`, on. Shares: the eight companies on the Ethiopian Securities Exchange (TELE, AWAB, BOAX, GDAB, WGBX on the homepage; ABAYB, SIDAX, AWIN). Outlet Ethiopian Stock Market `https://ethiopianstockmarket.com/market`, **off** until it has given permission, as its terms ask. Commodities: Coffee Arabica, Gold, Sesame, Crude oil Brent, Wheat, without an outlet.
+- **Details:** cash rates come first, transaction rates only for a currency without a cash rate. A page dated more than 10 days ago, in the future or unclearly is not used; a page without a date counts as today. "First" applies again when an outlet's address or an item's code or unit changes. A rejected number is not offered again until the outlet gives another. Deleting an outlet deletes its prices, switching it off keeps them. Switching automatic off ends an automatic round, not one an admin started. If no outlet could be read, the automatic round tries again after an hour.
+- **Answers:** `PUT /api/admin/prices` and `POST .../run` return `PricesAdmin`, all other changes an empty 204. A sixth homepage item of a kind is refused with a message. An item's kind cannot change.
+- **Website:** without `markets` (old server) or with no groups, the old board is shown. The Ankuaru dollar feed stays until the user's new exchange rate service is connected, then it goes.
+
+### Videos
+YouTube's rules forbid hiding or covering anything in its player. So the web video page first shows the video's picture with our own play button; the player is loaded, and starts, only after a press. Nothing ever lies over the loaded player. The homepage's featured video is not changed.

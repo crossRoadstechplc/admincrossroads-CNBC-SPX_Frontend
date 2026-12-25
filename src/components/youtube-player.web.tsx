@@ -9,6 +9,9 @@ import { Notice } from './ui/notice';
 const PLAYER_ORIGIN = 'https://www.youtube-nocookie.com';
 /** YouTube's number for a video that is playing. */
 const PLAYING = 1;
+/** The player answers only once it is ready, so it is asked this often and this many times. */
+const ASK_EVERY = 250;
+const ASK_TIMES = 60;
 
 function describe(code: number): string {
   // YouTube sends 150 both for missing videos and for ones that may not be embedded.
@@ -23,11 +26,14 @@ export function YouTubePlayer({
   videoId,
   title,
   onPlaying,
+  start = false,
 }: {
   videoId: string;
   title: string;
   /** Called each time it starts to play. */
   onPlaying?: () => void;
+  /** Starts by itself, and takes the keyboard focus. For a player that somebody just asked for. */
+  start?: boolean;
 }) {
   const id = parseYouTubeId(videoId) === videoId ? videoId : null;
   const frame = useRef<HTMLIFrameElement>(null);
@@ -38,25 +44,53 @@ export function YouTubePlayer({
     playing.current = onPlaying;
   });
 
+  const asking = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   useEffect(() => {
     if (!id) return;
+    // Playing is said in two ways, and one of them many times a second.
+    let state = -1;
+    function change(next: unknown) {
+      if (typeof next !== 'number' || next === state) return;
+      state = next;
+      if (next === PLAYING) playing.current?.();
+    }
     function onMessage(event: MessageEvent) {
       if (event.origin !== PLAYER_ORIGIN || event.source !== frame.current?.contentWindow) return;
       if (typeof event.data !== 'string') return;
       try {
         const data = JSON.parse(event.data) as { event?: string; info?: unknown };
+        clearInterval(asking.current);
         if (data.event === 'onError') setProblem({ id: id!, text: describe(Number(data.info)) });
-        else if (data.event === 'onStateChange' && data.info === PLAYING) playing.current?.();
+        else if (data.event === 'onStateChange') change(data.info);
+        else change((data.info as { playerState?: unknown } | null)?.playerState);
       } catch {
         // Not a player message.
       }
     }
     window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
+    return () => {
+      window.removeEventListener('message', onMessage);
+      clearInterval(asking.current);
+    };
   }, [id]);
+
+  useEffect(() => {
+    // The button that was pressed is gone.
+    if (start) frame.current?.focus();
+  }, [start]);
 
   /** Asks the player to tell us about errors and about playing. YouTube shows its own message about errors too. */
   function listen() {
+    let times = 0;
+    ask();
+    clearInterval(asking.current);
+    asking.current = setInterval(() => {
+      if (++times >= ASK_TIMES) clearInterval(asking.current);
+      else ask();
+    }, ASK_EVERY);
+  }
+
+  function ask() {
     const target = frame.current?.contentWindow;
     target?.postMessage(JSON.stringify({ event: 'listening', id, channel: 'widget' }), PLAYER_ORIGIN);
     for (const name of ['onError', 'onStateChange']) {
@@ -73,6 +107,7 @@ export function YouTubePlayer({
     playsinline: '1',
     rel: '0',
     enablejsapi: '1',
+    ...(start ? { autoplay: '1' } : null),
     origin: typeof window === 'undefined' ? '' : window.location.origin,
   });
   return (

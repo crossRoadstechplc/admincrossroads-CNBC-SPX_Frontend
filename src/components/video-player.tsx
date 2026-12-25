@@ -7,7 +7,7 @@ import type { Content } from '@/lib/types';
 
 import { Notice } from './ui/notice';
 import { UploadPlayer } from './upload-player';
-import { YouTubePlayer } from './youtube-player';
+import { YouTubeVideo } from './youtube-video';
 
 /** Plays a video of either kind and counts the view. Set `active` to false while another page is on top, which stops it. */
 export function VideoPlayer({ video, active }: { video: Content; active: boolean }) {
@@ -21,7 +21,7 @@ export function VideoPlayer({ video, active }: { video: Content; active: boolean
 
   if (!active) return <View style={styles.away} />;
   if (video.source === 'youtube' && video.youtubeId) {
-    return <YouTubePlayer videoId={video.youtubeId} title={video.title} onPlaying={count} />;
+    return <YouTubeVideo key={video.id} videoId={video.youtubeId} title={video.title} topic={video.topic} onPlaying={count} />;
   }
   if (video.videoPath) {
     return <UploadPlayer id={video.id} videoPath={video.videoPath} title={video.title} onPlaying={count} />;
