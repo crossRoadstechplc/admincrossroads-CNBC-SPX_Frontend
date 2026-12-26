@@ -58,7 +58,7 @@ The channel (`UCU0w9kN8GhATQQnSrPC46SA`, CNBC Africa - SPX) is managed by somebo
 ## Theme: SPX brand in a CNBC-style news layout
 SPX supplies the brand (from spxafrica.com): logo `assets/images/spx-logo.png` on white, unaltered; navy `#112241`; amber `#FFB13D` as the single accent; Inter. CNBC supplies the editorial layout and density. cnbc.com blocks automated access, so its side is from general knowledge, not measured values.
 
-- Header: white masthead with one brand mark and no text beside it, then a full-width navy navigation bar with white bold links and an amber underline on the current one. Only links that go somewhere real.
+- Header: white masthead with the SPX logo at the left, which leads home, and the CNBC Africa logo alone at the right (on phones between the SPX logo and the icons), then a full-width navy navigation bar with white bold links, an amber underline on the current one, and the account at its right end (on phones in the menu). Only links that go somewhere real.
 - Front page: one large lead story, a "Latest" column of headlines split by hairlines, then a "More videos" grid.
 - Section titles: bold navy with a thick navy rule above and a short amber segment at its left.
 - Headlines: heavy, tight, near-black, turning link blue `#005594` on hover. Metadata small and grey.
@@ -67,7 +67,7 @@ SPX supplies the brand (from spxafrica.com): logo `assets/images/spx-logo.png` o
 - No made-up market data, tickers, categories, bylines or "live" labels. 
 
 ### Logos (CNBC Africa Logo Usage Guide v01, August 2026)
-- The brand mark is two separate, unaltered images side by side: `assets/images/spx-logo.png`, then `assets/brand/cnbc-africa-1c.png` (529x288, the one-colour version meant for partner lock-ups). Never merge them into one graphic.
+- The brand mark is two separate, unaltered images in the header, one at each end: `assets/images/spx-logo.png`, then `assets/brand/cnbc-africa-1c.png` (529x288, the one-colour version meant for partner lock-ups). Never merge them into one graphic.
 - CNBC Africa logo: at least 32px high; white background; no recolouring, effects, cropping, stretching or text beside it.
 - Clear space on all four sides of it: at least 0.45 x its height (the width of its C), and preferably more. No line, text, button or edge inside that space.
 - The PNG was taken from the guide. Replace it with the supplied `CNBC_AFRICA_LOGO_1C_RGB.svg` before launch.
@@ -83,7 +83,7 @@ Mobile work is on hold. Section ideas came from Bloomberg's categories; the user
 - Stage fallback: newest public video. Reduced motion or data saving: still picture with a play button.
 - Topic page: navy band with its key figures, lead, stories, "New to ...?" explainers, topic videos. Article page: short version, text, words to know, the numbers, where next, then like, share, comments. Market data: tabs, chart, table, source and time always shown. Learn: three levels in order and a word list.
 - CMS: homepage manager (slots, order, show or hide, preview, publish), articles, videos, market data, learn, writers, comments.
-- Temporary content is original and marked "Sample", market figures included. Nothing is copied from Bloomberg or CNBC.
+- No sample content: migration 011 deletes what was marked as a sample, and nothing adds any. Topic introductions may be empty. `isSample` and `GET`/`DELETE /api/admin/samples` stay until no website in use calls them. Nothing is copied from Bloomberg or CNBC.
 - Data: articles share likes, shares, comments and moderation with videos, so their ids work with the same calls. Video lists and `/watch` never return articles, and article calls never return videos. Private rules are the same for both. Public articles need a title, summary and body; news and explainers also need a topic; explainers need a level.
 - Pictures are https addresses for now, because there is no file storage yet. Without one, the app draws its own topic picture.
 - Only admins manage content. Separate writer and editor logins are undecided.
@@ -154,8 +154,9 @@ export interface PricesAdmin { automatic: boolean; running: boolean; lastRunAt: 
 | `POST /api/admin/prices/run` | `{ kind? }`; answers like the newsroom's run, 409 while one is going on |
 | `POST /api/admin/prices/sources`, `PUT`/`DELETE .../sources/:id` | `{ kind, name, url, enabled }` (kind cannot change) |
 | `PUT /api/admin/prices/sources/order`, `PUT .../items/order` | `{ kind, ids }`, all ids of that kind |
-| `POST /api/admin/prices/items`, `PUT`/`DELETE .../items/:id` | `PriceItemInput` |
-| `POST /api/admin/prices/items/:id/value` | `{ value, selling?, asOf, sourceName, sourceUrl? }`, typed by an admin, live at once |
+| `POST /api/admin/prices/items` | `PriceItemInput & { price?: TypedPrice }`; answers `{ id }`. Item and price are saved together or not at all. Refused (`invalid`) when an item of the kind has the same code, or without a code the same name (case and spaces ignored) |
+| `PUT`/`DELETE /api/admin/prices/items/:id` | `PriceItemInput` |
+| `POST /api/admin/prices/items/:id/value` | `TypedPrice`: `{ value, selling?, asOf, sourceName, sourceUrl? }`, typed by an admin, live at once |
 | `POST /api/admin/prices/approve`, `.../reject` | `{ ids }` of held prices |
 
 Rules:
@@ -166,7 +167,7 @@ Rules:
 - **When:** once a day by itself after 9:00 in Addis Ababa, shares after 17:00. By hand at any time. Later tries at 11:00, 13:00, 15:00 and 17:00, without AI: only for a bank without today's price for a visible currency, and for a commodity outlet that gave nothing at all.
 - **Seeded:** currencies USD, EUR, GBP, AED, CNY (homepage), SAR, CHF, CAD, JPY, KES. Outlets Bank of Abyssinia `https://www.bankofabyssinia.com/exchange-rate-2/` and Dashen Bank `https://dashenbanksc.com/daily-exchange-rates/`, on. Shares: the eight companies on the Ethiopian Securities Exchange (TELE, AWAB, BOAX, GDAB, WGBX on the homepage; ABAYB, SIDAX, AWIN). Outlet Ethiopian Stock Market `https://ethiopianstockmarket.com/market`, **off** until it has given permission, as its terms ask. Commodities: Coffee Arabica, Gold, Sesame, Crude oil Brent, Wheat, without an outlet.
 - **Details:** cash rates come first, transaction rates only for a currency without a cash rate. A page dated more than 10 days ago, in the future or unclearly is not used; a page without a date counts as today. "First" applies again when an outlet's address or an item's code or unit changes. A rejected number is not offered again until the outlet gives another. Deleting an outlet deletes its prices, switching it off keeps them. Switching automatic off ends an automatic round, not one an admin started. If no outlet could be read, the automatic round tries again after an hour.
-- **Answers:** `PUT /api/admin/prices` and `POST .../run` return `PricesAdmin`, all other changes an empty 204. A sixth homepage item of a kind is refused with a message. An item's kind cannot change.
+- **Answers:** `PUT /api/admin/prices` and `POST .../run` return `PricesAdmin`, a new item `{ id }`, all other changes an empty 204. A sixth homepage item of a kind is refused with a message. An item's kind cannot change.
 - **Website:** without `markets` (old server) or with no groups, the old board is shown. The Ankuaru dollar feed stays until the user's new exchange rate service is connected, then it goes.
 
 ### Videos

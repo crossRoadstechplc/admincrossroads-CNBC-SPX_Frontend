@@ -14,7 +14,7 @@ import { useTopics } from '@/hooks/use-topics';
 import { api } from '@/lib/api';
 import type { Topic } from '@/lib/types';
 
-import { BrandLogo } from './brand-logo';
+import { CnbcAfricaLogo, SpxLogo } from './brand-logo';
 import { SectionRule } from './ui/section-title';
 import { Button, LinkButton } from './ui/button';
 import { Dialog } from './ui/dialog';
@@ -43,8 +43,9 @@ export function AppHeader() {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const router = useRouter();
-  const phone = useBreakpoint() === 'phone';
-  const logInFits = useWindowDimensions().width >= Breakpoints.logIn;
+  const breakpoint = useBreakpoint();
+  const phone = breakpoint === 'phone';
+  const narrow = useWindowDimensions().width < Breakpoints.tabletWide;
   const { ready, account } = useSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -113,35 +114,24 @@ export function AppHeader() {
   }
 
   const nav = { pathname, follow, replace };
-  const logOut = (
-    <Button
-      label="Log out"
-      variant="secondary"
-      compact
-      loading={busy}
-      onPress={() => (unsaved.ask ? unsaved.ask(() => void signOut()) : void signOut())}
-    />
-  );
-  const logIn = ready && !account && pathname !== '/login' && (
-    <LinkButton href={loginHref(pathname)} label="Log in" compact />
-  );
-  const adminLink = account?.isAdmin && (
-    <FollowLink href="/admin" replace={replace} onFollow={follow('/admin')}>
-      <Button label="Admin" variant="ghost" compact role="link" />
-    </FollowLink>
-  );
+  const logOut = () => (unsaved.ask ? unsaved.ask(() => void signOut()) : void signOut());
+  const name = account && (account.displayName || account.email || '');
+  // Until it is known who is here, "Log in" keeps its place without being seen, so that "Search" does not jump.
+  const showLogIn = !account && pathname !== '/login';
 
   return (
     <View ref={root} role="banner" style={[styles.header, { paddingTop: insets.top }]}>
       <View style={[styles.masthead, phone && styles.mastheadPhone]}>
         <FollowLink href="/" replace={replace} label={`${APP_NAME} home`} onFollow={follow('/')}>
           <Pressable style={styles.brand}>
-            <BrandLogo />
+            <SpxLogo />
           </Pressable>
         </FollowLink>
-        {phone ? (
+        <View style={phone && styles.partnerPhone}>
+          <CnbcAfricaLogo />
+        </View>
+        {phone && (
           <View style={styles.tools}>
-            {logInFits && logIn}
             <FollowLink href="/search" replace={replace} onFollow={follow('/search')} label="Search">
               <IconButton icon="search" />
             </FollowLink>
@@ -153,42 +143,62 @@ export function AppHeader() {
               onPress={toggle}
             />
           </View>
-        ) : (
-          <View role="group" aria-label="Account" style={styles.account}>
-            {account && (
-              <AppText variant="small" numberOfLines={1} style={styles.name}>
-                {account.displayName || account.email}
-              </AppText>
-            )}
-            {adminLink}
-            {account && logOut}
-            {logIn}
-          </View>
         )}
       </View>
       {phone ? (
         <SectionRule />
       ) : (
-        <View role="navigation" aria-label="Main" {...ON_NAVY} style={styles.nav}>
+        <View {...ON_NAVY} style={styles.nav}>
           <View style={styles.navRow}>
-            <NavItem
-              ref={opener}
-              label="News"
-              icon="chevron"
-              flipped={open}
-              expanded={open}
-              current={pathname.startsWith('/topic/') ? 'true' : undefined}
-              onPress={toggle}
-            />
-            {MENU.map(({ href, label }) => (
-              <FollowLink key={href} href={href} replace={replace} onFollow={follow(href)}>
-                <NavItem label={label} current={currentFor(href, pathname)} />
+            <View role="navigation" aria-label="Main" style={styles.navLinks}>
+              <NavItem
+                ref={opener}
+                label="News"
+                icon="chevron"
+                flipped={open}
+                expanded={open}
+                current={pathname.startsWith('/topic/') ? 'true' : undefined}
+                onPress={toggle}
+              />
+              {MENU.map(({ href, label }) => (
+                <FollowLink key={href} href={href} replace={replace} onFollow={follow(href)}>
+                  <NavItem label={label} current={currentFor(href, pathname)} />
+                </FollowLink>
+              ))}
+              <View style={styles.push} />
+              <FollowLink href="/search" replace={replace} onFollow={follow('/search')}>
+                <NavItem
+                  label="Search"
+                  icon="search"
+                  iconFirst
+                  iconOnly={narrow && account?.isAdmin}
+                  current={currentFor('/search', pathname)}
+                />
               </FollowLink>
-            ))}
-            <View style={styles.push} />
-            <FollowLink href="/search" replace={replace} onFollow={follow('/search')}>
-              <NavItem label="Search" icon="search" iconFirst current={currentFor('/search', pathname)} />
-            </FollowLink>
+            </View>
+            {account && (
+              <View role="group" aria-label={`Account of ${name}`} style={styles.account}>
+                {/* Left out where the links need the room. */}
+                {(breakpoint === 'desktop' || !(narrow || account.isAdmin)) && (
+                  <AppText variant="small" color={Colors.onPrimary} numberOfLines={1} style={styles.name}>
+                    {name}
+                  </AppText>
+                )}
+                {account.isAdmin && (
+                  <FollowLink href="/admin" replace={replace} onFollow={follow('/admin')}>
+                    <NavItem label="Admin" />
+                  </FollowLink>
+                )}
+                <NavItem role="button" label="Log out" aria-busy={busy || undefined} disabled={busy} onPress={logOut} />
+              </View>
+            )}
+            {showLogIn && (
+              <View aria-hidden={!ready || undefined} style={[styles.account, !ready && styles.waiting]}>
+                <FollowLink href={loginHref(pathname)} onFollow={follow(loginHref(pathname))}>
+                  <NavItem label="Log in" tabIndex={ready ? undefined : -1} />
+                </FollowLink>
+              </View>
+            )}
           </View>
         </View>
       )}
@@ -198,13 +208,21 @@ export function AppHeader() {
           {account && (
             <View style={styles.menuAccount}>
               <AppText variant="small" numberOfLines={1} style={styles.push}>
-                {account.displayName || account.email}
+                {name}
               </AppText>
-              {adminLink}
-              {logOut}
+              {account.isAdmin && (
+                <FollowLink href="/admin" replace={replace} onFollow={follow('/admin')}>
+                  <Button label="Admin" variant="ghost" compact role="link" />
+                </FollowLink>
+              )}
+              <Button label="Log out" variant="secondary" compact loading={busy} onPress={logOut} />
             </View>
           )}
-          {!logInFits && logIn && <View style={styles.menuAccount}>{logIn}</View>}
+          {showLogIn && ready && (
+            <View style={styles.menuAccount}>
+              <LinkButton href={loginHref(pathname)} label="Log in" compact />
+            </View>
+          )}
         </PhoneMenu>
       )}
       <Dialog
@@ -307,6 +325,7 @@ function NavItem({
   label,
   icon,
   iconFirst,
+  iconOnly,
   flipped,
   current,
   expanded,
@@ -315,22 +334,31 @@ function NavItem({
   label: string;
   icon?: IconProps['name'];
   iconFirst?: boolean;
+  /** The label is only read out. */
+  iconOnly?: boolean;
   flipped?: boolean;
   current?: 'page' | 'true';
   expanded?: boolean;
 }) {
-  const attributes = { 'aria-current': current };
+  const attributes = { 'aria-current': current, ...(iconOnly && { 'aria-label': label }) };
   return (
     <Pressable
       role={expanded === undefined ? undefined : 'button'}
       aria-expanded={expanded}
       {...rest}
       {...attributes}
-      style={(state) => [styles.link, iconFirst && styles.linkReversed, isActive(state) && styles.linkHovered]}>
-      <AppText variant="label" color={Colors.onPrimary} style={styles.linkText}>
-        {label}
-      </AppText>
-      {icon && <Icon name={icon} size={16} color={Colors.onPrimary} flipped={flipped} />}
+      style={(state) => [
+        styles.link,
+        iconOnly && styles.linkIcon,
+        iconFirst && styles.linkReversed,
+        isActive(state) && styles.linkHovered,
+      ]}>
+      {!iconOnly && (
+        <AppText variant="label" color={Colors.onPrimary} style={styles.linkText}>
+          {label}
+        </AppText>
+      )}
+      {icon && <Icon name={icon} size={iconOnly ? 20 : 16} color={Colors.onPrimary} flipped={flipped} />}
       {current && <View style={styles.underline} />}
     </Pressable>
   );
@@ -391,27 +419,39 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: Layout.wide,
     alignSelf: 'center',
-    paddingHorizontal: Spacing.md,
+    paddingLeft: Spacing.md,
+    paddingRight: Layout.logoEdge,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: Spacing.md,
   },
   mastheadPhone: { height: Layout.mastheadPhone, paddingRight: Spacing.xs },
+  // In the middle between the SPX logo and the search icon, whose button is 10 wider than the icon on each side.
+  partnerPhone: { flex: 1, alignItems: 'center', marginRight: -10 },
   brand: { flexShrink: 0, minHeight: Layout.touch, justifyContent: 'center' },
   tools: { flexDirection: 'row', alignItems: 'center' },
   iconButton: { width: Layout.touch, height: Layout.touch, alignItems: 'center', justifyContent: 'center' },
-  account: { flexDirection: 'row', alignItems: 'center', gap: 12, flexShrink: 1 },
-  name: { maxWidth: 220, flexShrink: 1 },
+  account: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+    minWidth: 0,
+    borderLeftWidth: 1,
+    borderLeftColor: Colors.borderOnPrimary,
+  },
+  waiting: { opacity: 0 },
+  name: { maxWidth: 200, flexShrink: 1, minWidth: 0, marginLeft: 12, marginRight: Spacing.xs },
   nav: { backgroundColor: Colors.primary },
-  // Lines the first label up with the logo above it.
+  // Lines the first and the last label up with the logos above them.
   navRow: {
     width: '100%',
     maxWidth: Layout.wide,
     alignSelf: 'center',
     flexDirection: 'row',
-    paddingHorizontal: Spacing.md - 12,
+    paddingLeft: Spacing.md - 12,
+    paddingRight: Layout.logoEdge - 12,
   },
+  navLinks: { flexDirection: 'row', flexGrow: 1, flexShrink: 0 },
   push: { flex: 1 },
   link: {
     minHeight: Layout.touch,
@@ -420,6 +460,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
+  linkIcon: { minWidth: Layout.touch, justifyContent: 'center' },
   linkReversed: { flexDirection: 'row-reverse' },
   linkText: { fontFamily: Fonts.bold },
   linkHovered: { backgroundColor: Colors.primaryPressed },

@@ -61,6 +61,8 @@ export const Layout = {
   /** Leaves the clear space the CNBC Africa logo needs above and below it. */
   masthead: 80,
   mastheadPhone: 64,
+  /** The same to the right of it. */
+  logoEdge: 18,
   wide: 1280,
   player: 1040,
   reading: 820,
@@ -70,9 +72,9 @@ export const Layout = {
   touch: 44,
 } as const;
 export const Breakpoints = {
-  /** Below this the header has no room for the "Log in" button beside the logos, so the menu shows it. */
-  logIn: 360,
   tablet: 640,
+  /** From here an admin's links fit beside "Search" written out. */
+  tabletWide: 768,
   desktop: 1024,
   /** Height. Phones held sideways, and pages zoomed in a lot: bars that stay in view would leave no room for the page. */
   short: 480,
