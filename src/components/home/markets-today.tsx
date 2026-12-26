@@ -103,7 +103,7 @@ function Card({ group, headed, wide, look }: { group: MarketGroup; headed: boole
           </AppText>
         </View>
       )}
-      {banks.length > 1 && <BankTabs banks={banks} chosen={chosen} onChoose={setBank} />}
+      {banks.length > 1 && <BankTabs names={banks.map(({ outlet }) => outlet.name)} chosen={chosen} onChoose={setBank} />}
       <View style={[styles.body, !wide && styles.bodySmall]}>
         {groupNote(group) ? (
           <AppText variant="small" style={styles.note}>

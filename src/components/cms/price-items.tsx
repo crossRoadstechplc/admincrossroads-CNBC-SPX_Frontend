@@ -17,7 +17,7 @@ import { moved } from './formats';
 import { Section } from './page';
 import { HOME_IS_FULL } from './price-item-fields';
 import { PriceItemForm } from './price-item-form';
-import { banksFor, MOST_ON_HOME, ofKind, PRICE_WORDS, toItemInput } from './price-rules';
+import { banksFor, isPerBank, MOST_ON_HOME, ofKind, PRICE_WORDS, toItemInput } from './price-rules';
 import type { PricePartProps } from './price-types';
 import { TickBox } from './tick-box';
 import { TypedPriceForm } from './typed-price-form';
@@ -31,6 +31,8 @@ export function PriceItems({ kind, data, work, send, setData, refresh }: PricePa
   const [message, setMessage] = useState<string | null>(null);
   const items = ofKind(data.items, kind);
   const { aOne, title } = PRICE_WORDS[kind];
+  /** The prices and the ticks stand in the banks' tabs then. */
+  const perBank = isPerBank(kind, data);
   const onHome = items.filter((item) => item.onHome).length;
   const order = useSaveLatest<string[]>((ids) => send(() => api.adminOrderPriceItems(kind, ids)), () => void refresh());
 
@@ -50,7 +52,9 @@ export function PriceItems({ kind, data, work, send, setData, refresh }: PricePa
       action={<Button label="Add for outlets to fill" aria-label={`Add ${aOne} for outlets to fill`} variant="secondary" compact onPress={() => setEditing('new')} />}>
       {order.error && <Notice tone="error">The order could not be saved. {order.error}</Notice>}
       <Saved>{message ?? (order.saving ? 'Saving the order.' : order.saved ? 'Order saved.' : null)}</Saved>
-      <AppText variant="small">{items.length ? `${onHome} of ${MOST_ON_HOME} on the homepage.` : 'Nothing here yet.'}</AppText>
+      {!(perBank && items.length) && (
+        <AppText variant="small">{items.length ? `${onHome} of ${MOST_ON_HOME} on the homepage.` : 'Nothing here yet.'}</AppText>
+      )}
       <View>
         {items.map((item, index) => (
           <Row
@@ -59,6 +63,7 @@ export function PriceItems({ kind, data, work, send, setData, refresh }: PricePa
             index={index}
             count={items.length}
             homeFull={onHome >= MOST_ON_HOME}
+            perBank={perBank}
             work={work}
             onMove={move}
             onEdit={() => setEditing(item)}
@@ -72,6 +77,7 @@ export function PriceItems({ kind, data, work, send, setData, refresh }: PricePa
           kind={kind}
           item={editing === 'new' ? null : editing}
           homeFull={onHome - (editing !== 'new' && editing.onHome ? 1 : 0) >= MOST_ON_HOME}
+          perBank={perBank}
           onClose={() => setEditing(null)}
           save={async (id, input) => {
             await work(() => api.adminSavePriceItem(id, input));
@@ -122,6 +128,7 @@ function Row({
   index,
   count,
   homeFull,
+  perBank,
   work,
   onMove,
   onEdit,
@@ -132,6 +139,7 @@ function Row({
   index: number;
   count: number;
   homeFull: boolean;
+  perBank: boolean;
   onMove: (from: number, to: number) => void;
   onEdit: () => void;
   onType: () => void;
@@ -167,14 +175,18 @@ function Row({
             {!visible && <Tag>Hidden</Tag>}
           </View>
           {note ? <AppText variant="meta">{note}</AppText> : null}
-          <AppText variant="small" color={Colors.text}>
-            {priceWords(item)}
-          </AppText>
+          {!perBank && (
+            <AppText variant="small" color={Colors.text}>
+              {priceWords(item)}
+            </AppText>
+          )}
         </View>
-        <TickBox label="On the homepage" name={name} value={wanted ?? onHome} onChange={(on) => void tick(on)} />
+        {!perBank && <TickBox label="On the homepage" name={name} value={wanted ?? onHome} onChange={(on) => void tick(on)} />}
         <View style={styles.actions}>
           {count > 1 && <MoveButtons name={name} index={index} count={count} onMove={onMove} />}
-          <Button label="Type a price" variant="secondary" compact aria-label={`Type a price for ${name}`} onPress={onType} />
+          {!perBank && (
+            <Button label="Type a price" variant="secondary" compact aria-label={`Type a price for ${name}`} onPress={onType} />
+          )}
           <Button label="Edit" variant="secondary" compact aria-label={`Edit ${name}`} onPress={onEdit} />
           <Button label="Remove" variant="ghost" compact aria-label={`Remove ${name}`} onPress={onDelete} />
         </View>
@@ -184,7 +196,7 @@ function Row({
           {problem}
         </AppText>
       )}
-      {onHome && (!visible || !current) && (
+      {!perBank && onHome && (!visible || !current) && (
         <AppText variant="small">
           {visible ? 'It appears on the homepage when it has a price.' : 'Hidden, so it is not on the homepage either.'}
         </AppText>

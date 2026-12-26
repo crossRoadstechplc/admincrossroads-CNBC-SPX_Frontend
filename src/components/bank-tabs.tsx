@@ -29,7 +29,7 @@ const paneId = (index: number) => `bank-pane-${index}`;
 export const paneProps = (index: number) => ({ role: 'tabpanel', id: paneId(index), 'aria-labelledby': tabId(index) }) as const;
 
 /** A tab for each bank in one line, which moves sideways when there are more than fit. */
-export function BankTabs({ banks, chosen, onChoose }: { banks: Banks; chosen: number; onChoose: (index: number) => void }) {
+export function BankTabs({ names, chosen, onChoose }: { names: string[]; chosen: number; onChoose: (index: number) => void }) {
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const tabs = useRef<(ComponentRef<typeof Pressable> | null)[]>([]);
   const places = useRef<{ x: number; width: number }[]>([]);
@@ -64,7 +64,7 @@ export function BankTabs({ banks, chosen, onChoose }: { banks: Banks; chosen: nu
 
   const keys = {
     onKeyDown: (event: { key: string; preventDefault(): void }) => {
-      const last = banks.length - 1;
+      const last = names.length - 1;
       const to = {
         ArrowRight: chosen === last ? 0 : chosen + 1,
         ArrowLeft: chosen === 0 ? last : chosen - 1,
@@ -89,7 +89,7 @@ export function BankTabs({ banks, chosen, onChoose }: { banks: Banks; chosen: nu
         onContentSizeChange={setLength}
         onScroll={(event) => setX(event.nativeEvent.contentOffset.x)}>
         <View role="tablist" aria-label="Banks" {...keys} style={styles.tabs}>
-          {banks.map(({ outlet: { name } }, index) => (
+          {names.map((name, index) => (
             <Pressable
               key={index}
               ref={(tab) => {

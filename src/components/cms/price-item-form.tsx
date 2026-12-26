@@ -15,6 +15,7 @@ export function PriceItemForm({
   kind,
   item,
   homeFull,
+  perBank,
   save,
   onClose,
 }: {
@@ -22,6 +23,8 @@ export function PriceItemForm({
   item: PriceItem | null;
   /** The homepage has no room for this one. */
   homeFull: boolean;
+  /** Chosen for each bank elsewhere. */
+  perBank: boolean;
   save: (id: string | null, input: PriceItemInput) => Promise<void>;
   onClose: () => void;
 }) {
@@ -30,7 +33,7 @@ export function PriceItemForm({
   const [tried, setTried] = useState(false);
   const set = (part: Partial<PriceItemInput>) => setForm((f) => ({ ...f, ...part }));
   const { input, errors } = checkItem(form);
-  const homeError = form.onHome && homeFull;
+  const homeError = !perBank && form.onHome && homeFull;
   return (
     <FormDialog
       title={item ? `Edit ${item.name}` : `Add ${PRICE_WORDS[kind].aOne} for outlets to fill`}
@@ -44,7 +47,9 @@ export function PriceItemForm({
       }}>
       <PriceItemFields form={form} errors={tried ? errors : {}} onChange={set} />
       <Select label="Decimals" options={DECIMALS} value={String(form.decimals)} onChange={(decimals) => set({ decimals: Number(decimals) })} />
-      <Toggle label="On the homepage" hint={homeError ? HOME_IS_FULL : undefined} value={form.onHome} onChange={(onHome) => set({ onHome })} />
+      {!perBank && (
+        <Toggle label="On the homepage" hint={homeError ? HOME_IS_FULL : undefined} value={form.onHome} onChange={(onHome) => set({ onHome })} />
+      )}
       <Toggle label="Shown to visitors" value={form.visible} onChange={(visible) => set({ visible })} />
     </FormDialog>
   );

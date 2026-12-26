@@ -167,7 +167,7 @@ function Option({ figure, chosen, onPress }: { figure: Figure; chosen: boolean; 
       </View>
       <View style={styles.optionValue}>
         <AppText variant="headlineSmall">
-          {figure.value === null ? '–' : `${formatNumber(figure.value, figure.decimals)}${figure.unit === '%' ? '%' : ''}`}
+          {figure.value === null ? '-' : `${formatNumber(figure.value, figure.decimals)}${figure.unit === '%' ? '%' : ''}`}
         </AppText>
         <Change percent={figure.changePercent} />
       </View>
@@ -291,7 +291,7 @@ function ValueTable({ figure, values }: { figure: Figure; values: FigureValue[] 
               {formatValue(row.value, figure.decimals, figure.unit === '%' ? '%' : '')}
             </AppText>
             <View role="cell" style={styles.changeCell}>
-              {row.change === null ? <AppText variant="small">–</AppText> : <Change percent={row.change} />}
+              {row.change === null ? <AppText variant="small">-</AppText> : <Change percent={row.change} />}
             </View>
           </View>
         ))}

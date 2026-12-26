@@ -18,23 +18,17 @@ import { FormDialog } from './form-dialog';
 import { isWebAddress } from './format-text';
 import { formatDateTime, moved } from './formats';
 import { Section } from './page';
-import { fullAddress, ofKind, PRICE_WORDS, toSourceInput } from './price-rules';
+import { fullAddress, isFresh, ofKind, PRICE_WORDS, toSourceInput } from './price-rules';
 import type { PricePartProps } from './price-types';
 import { TickBox } from './tick-box';
-import { dayInEthiopia } from './typed-price-fields';
 import { useSaveLatest } from './use-save-latest';
 
-const DAY = 86_400_000;
-/** The site leaves out prices that are older. */
-const FRESH_DAYS = 3;
-
 /** Whether the homepage has something to show from this bank. */
-function hasFresh({ id, lastSuccessAt }: PriceSource, items: PriceItem[], now: number): boolean {
+function hasFresh({ id, lastSuccessAt, homeItems }: PriceSource, items: PriceItem[], now: number): boolean {
   // Without the prices of each bank, the last reading says nearly the same.
-  if (items.some((item) => !item.latest)) return lastSuccessAt !== null && now - Date.parse(lastSuccessAt) < FRESH_DAYS * DAY;
-  const oldest = dayInEthiopia(now - FRESH_DAYS * DAY);
+  if (items.some((item) => !item.latest)) return lastSuccessAt !== null && isFresh(lastSuccessAt, now);
   return items.some(
-    (item) => item.onHome && item.visible && item.latest?.some(({ sourceId, asOf }) => sourceId === id && dayInEthiopia(Date.parse(asOf)) >= oldest),
+    (item) => (homeItems ? homeItems.includes(item.id) : item.onHome) && item.visible && item.latest?.some(({ sourceId, asOf }) => sourceId === id && isFresh(asOf, now)),
   );
 }
 
@@ -192,7 +186,7 @@ function Row({
         </AppText>
       )}
       {kind === 'currency' && source.onHome && !(source.enabled && fresh) && (
-        <AppText variant="small">{source.enabled ? 'Not on the homepage now: no fresh price for the currencies there.' : 'Not on the homepage now: switched off.'}</AppText>
+        <AppText variant="small">{source.enabled ? 'Not on the homepage now: no fresh price for its currencies there.' : 'Not on the homepage now: switched off.'}</AppText>
       )}
       {error && <Notice tone="error">{error}</Notice>}
     </View>

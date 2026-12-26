@@ -13,7 +13,7 @@ import type { PriceItem, PriceKind } from '@/lib/types';
 import { Saved, Toggle } from './bits';
 import { Panel, PanelGroup } from './panel';
 import { checkItem, HOME_IS_FULL, newItem, PriceItemFields, type ItemErrors } from './price-item-fields';
-import { bankName, banksFor, MOST_ON_HOME, ofKind, sameItem } from './price-rules';
+import { bankName, banksFor, isPerBank, MOST_ON_HOME, ofKind, sameItem } from './price-rules';
 import type { PricePartProps } from './price-types';
 import {
   bankOf,
@@ -63,6 +63,10 @@ export function ManualPrice({ kind: tab, data, work, refresh, onPublished }: Pri
   const code = kind === 'commodity' ? '' : form.code;
   const same = sameItem(items, form.name, code);
   const banks = banksFor(kind, data);
+  const bank = bankOf(form, banks);
+  /** Each bank has a homepage choice of its own. A new one starts empty. */
+  const perBank = isPerBank(kind, data);
+  const taken = perBank ? (bank?.homeItems?.length ?? 0) : items.filter((item) => item.onHome).length;
   const last = lastOf(same, form, banks);
   const doubt = asked && same ? doubtAbout(same, last, form.value) : null;
 
@@ -86,7 +90,7 @@ export function ManualPrice({ kind: tab, data, work, refresh, onPublished }: Pri
       decimals: decimalsOf(kind === 'currency' ? [form.value, form.selling] : [form.value]),
       onHome: form.onHome,
     });
-    const full = !same && form.onHome && items.filter((item) => item.onHome).length >= MOST_ON_HOME;
+    const full = !same && form.onHome && taken >= MOST_ON_HOME;
     const found = { ...typed.errors, ...(same ? {} : wrong), ...(full && { onHome: HOME_IS_FULL }) };
     setErrors(found);
     setFailed(null);
@@ -98,7 +102,6 @@ export function ManualPrice({ kind: tab, data, work, refresh, onPublished }: Pri
     setBusy(true);
     try {
       await work(() => (same ? api.adminTypePrice(same.id, price) : api.adminSavePriceItem(null, { ...input, price })));
-      const bank = bankOf(form, banks);
       const at = banks ? ` at ${bank ? bankName(bank) : form.source.trim()}` : '';
       setMessage(same ? published(same, form, banks, last) : `${input.name}${at} is published.`);
       setForm(empty());
@@ -140,8 +143,15 @@ export function ManualPrice({ kind: tab, data, work, refresh, onPublished }: Pri
             )}
           </View>
           <TypedPriceFields kind={kind} unit={same?.unit ?? (kind === 'commodity' ? form.unit : 'birr')} form={form} banks={banks} errors={errors} onChange={change} />
-          {!same && <Toggle label="Show on the homepage" value={form.onHome} disabled={busy} onChange={(onHome) => change({ onHome })} />}
-          {errors.onHome && !same && <Notice tone="error">{errors.onHome}</Notice>}
+          {!same && (
+            <Toggle
+              label={perBank && bank ? `Show on the homepage for ${bankName(bank)}` : 'Show on the homepage'}
+              value={form.onHome}
+              disabled={busy}
+              onChange={(onHome) => change({ onHome })}
+            />
+          )}
+          {errors.onHome && !same && form.onHome && taken >= MOST_ON_HOME && <Notice tone="error">{errors.onHome}</Notice>}
           {doubt && <Notice>{doubt}</Notice>}
           {/* Refused as a double: the notice above already says how to go on. */}
           {failed && !(failed.asNew && same) && <Notice tone="error">{failed.text}</Notice>}

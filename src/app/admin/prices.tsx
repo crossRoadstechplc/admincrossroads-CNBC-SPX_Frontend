@@ -1,11 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { Metadata } from 'expo-router/server';
 
+import { BankCurrencies } from '@/components/cms/bank-currencies';
 import { HeldPrices } from '@/components/cms/held-prices';
 import { ManualPrice } from '@/components/cms/manual-price';
 import { CmsPage } from '@/components/cms/page';
 import { PriceItems } from '@/components/cms/price-items';
-import { PRICE_WORDS } from '@/components/cms/price-rules';
+import { isPerBank, PRICE_WORDS } from '@/components/cms/price-rules';
 import { PriceSources } from '@/components/cms/price-sources';
 import type { PricePartProps } from '@/components/cms/price-types';
 import { PricesPanel } from '@/components/cms/prices-panel';
@@ -42,6 +43,7 @@ export default function PricesScreen() {
           <PricesPanel {...part} />
           {/* The keys start each kind afresh, with its own messages. */}
           <HeldPrices key={`held-${kind}`} {...part} />
+          {isPerBank(kind, part.data) && <BankCurrencies {...part} />}
           <PriceItems key={`items-${kind}`} {...part} />
           <PriceSources key={`sources-${kind}`} {...part} />
         </>

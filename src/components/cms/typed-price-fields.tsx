@@ -5,7 +5,7 @@ import type { Price, PriceItem, PriceKind, PriceSource, TypedPrice } from '@/lib
 import { Column, Columns } from './bits';
 import { isWebAddress } from './format-text';
 import { readNumber } from './formats';
-import { bankName, fullAddress, isLargeStep, PRICE_WORDS, stepWords } from './price-rules';
+import { bankName, dayInEthiopia, fullAddress, isLargeStep, PRICE_WORDS, stepWords } from './price-rules';
 import { Select } from './select';
 import { WhenFields } from './when-fields';
 
@@ -25,9 +25,6 @@ export interface TypedForm {
   source: string;
   url: string;
 }
-
-/** The day of a moment in Ethiopia, whatever clock the admin has. Prices are kept by that day. */
-export const dayInEthiopia = (time: number) => new Date(time + 3 * 3_600_000).toISOString().slice(0, 10);
 
 /** A price typed before often comes from the same place. */
 export function newTyped(current: Price | null = null): TypedForm {

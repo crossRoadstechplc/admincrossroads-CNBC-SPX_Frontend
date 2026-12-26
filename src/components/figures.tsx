@@ -77,7 +77,7 @@ export function FigureTile({ figure, large, onNavy }: { figure: Figure; large?: 
           </View>
           <View style={styles.value}>
             <AppText variant={large ? 'numberLarge' : 'number'} color={onNavy ? Colors.onPrimary : undefined}>
-              {figure.value === null ? '–' : `${formatNumber(figure.value, figure.decimals)}${figure.unit === '%' ? '%' : ''}`}
+              {figure.value === null ? '-' : `${formatNumber(figure.value, figure.decimals)}${figure.unit === '%' ? '%' : ''}`}
             </AppText>
             {unit ? (
               <AppText variant="small" color={quiet}>

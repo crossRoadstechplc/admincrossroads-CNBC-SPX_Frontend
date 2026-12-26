@@ -274,6 +274,7 @@ export function createApi(getBaseUrl: () => string, tokens: TokenStore): Api {
     adminSavePriceSource: (sourceId, input) => save('/api/admin/prices/sources', sourceId, input),
     adminDeletePriceSource: (sourceId) => request('DELETE', `/api/admin/prices/sources/${id(sourceId)}`),
     adminOrderPriceSources: (kind, ids) => request('PUT', '/api/admin/prices/sources/order', { kind, ids }),
+    adminSetBankItems: (sourceId, itemIds) => request('PUT', `/api/admin/prices/sources/${id(sourceId)}/home`, { itemIds }),
     adminSavePriceItem: (itemId, input) => save('/api/admin/prices/items', itemId, input),
     adminDeletePriceItem: (itemId) => request('DELETE', `/api/admin/prices/items/${id(itemId)}`),
     adminOrderPriceItems: (kind, ids) => request('PUT', '/api/admin/prices/items/order', { kind, ids }),

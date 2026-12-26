@@ -6,11 +6,14 @@ import { Colors, Layout, Radius } from '@/constants/theme';
 /** A box to tick, with its meaning beside it. */
 export function TickBox({
   label,
+  hideLabel,
   name,
   value,
   onChange,
 }: {
   label: string;
+  /** For a column that is headed with it. Screen readers still hear it. */
+  hideLabel?: boolean;
   /** For screen readers where several boxes share a label. */
   name: string;
   value: boolean;
@@ -25,15 +28,17 @@ export function TickBox({
     },
   } as object;
   return (
-    <Pressable role="checkbox" aria-checked={value} aria-label={`${label}: ${name}`} {...keys} onPress={() => onChange(!value)} style={styles.row}>
+    <Pressable role="checkbox" aria-checked={value} aria-label={`${label}: ${name}`} {...keys} onPress={() => onChange(!value)} style={[styles.row, hideLabel && styles.alone]}>
       <View style={[styles.box, value && styles.on]}>{value && <View style={styles.tick} />}</View>
-      <AppText variant="label">{label}</AppText>
+      {!hideLabel && <AppText variant="label">{label}</AppText>}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   row: { minHeight: Layout.touch, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  // As wide as a finger needs.
+  alone: { minWidth: Layout.touch, alignSelf: 'flex-start' },
   box: {
     width: 22,
     height: 22,

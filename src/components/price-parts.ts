@@ -34,8 +34,8 @@ export const chartUnit = ({ kind, unit }: Pick<PricedItem, 'kind' | 'unit'>) => 
 export const priceTexts = ({ kind, decimals }: Pick<PricedItem, 'kind' | 'decimals'>, price: Price): [string, string] => [
   formatNumber(price.value, decimals),
   kind === 'currency'
-    ? price.selling === null ? '–' : formatNumber(price.selling, decimals)
-    : price.changePercent === null ? '–' : formatChange(price.changePercent),
+    ? price.selling === null ? '-' : formatNumber(price.selling, decimals)
+    : price.changePercent === null ? '-' : formatChange(price.changePercent),
 ];
 
 /** Room for the longest of these numbers, so that they stand under each other in every row. */

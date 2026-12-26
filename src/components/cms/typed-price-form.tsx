@@ -12,18 +12,21 @@ import { checkTyped, doubtAbout, lastOf, lastPrice, newTyped, published, TypedPr
 export function TypedPriceForm({
   item,
   banks,
+  bank,
   save,
   onClose,
 }: {
   item: PriceItem;
   /** Null when the price has a source in words instead of a bank. */
   banks: PriceSource[] | null;
+  /** Chosen at first. */
+  bank?: string;
   /** `words` say what happened, with the bank. */
   save: (price: TypedPrice, words: string) => Promise<void>;
   onClose: () => void;
 }) {
   const { kind, name, unit, decimals, current } = item;
-  const [initial] = useState(() => newTyped(current));
+  const [initial] = useState(() => ({ ...newTyped(current), ...(bank && { bank }) }));
   const [form, setForm] = useState(initial);
   const [errors, setErrors] = useState<TypedErrors>({});
   const [asked, setAsked] = useState(false);

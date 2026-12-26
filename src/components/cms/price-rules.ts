@@ -26,12 +26,35 @@ export const toItemInput = ({ kind, name, code, unit, decimals, onHome, visible 
 });
 export const toSourceInput = ({ kind, name, url, enabled }: PriceSourceInput): PriceSourceInput => ({ kind, name, url, enabled });
 
+/** The day of a moment in Ethiopia, whatever clock the admin has. Prices are kept by that day. */
+export const dayInEthiopia = (time: number) => new Date(time + 3 * 3_600_000).toISOString().slice(0, 10);
+
+const DAY = 86_400_000;
+/** The site leaves out prices that are older. */
+export const FRESH_DAYS = 3;
+
+/** Whether the site still shows a price of this moment. */
+export const isFresh = (asOf: string, now: number) => dayInEthiopia(Date.parse(asOf)) >= dayInEthiopia(now - FRESH_DAYS * DAY);
+
 /** What visitors call a bank. */
 export const bankName = ({ name, shortName }: Pick<PriceSource, 'name' | 'shortName'>) => shortName || name;
 
 /** The banks a typed price can belong to. Null for the other kinds, and on a server where typed prices have no bank. */
 export const banksFor = (kind: PriceKind, { items, sources }: Pick<PricesAdmin, 'items' | 'sources'>): PriceSource[] | null =>
   kind === 'currency' && ofKind(items, kind).every((item) => item.latest) ? ofKind(sources, kind) : null;
+
+/** Whether each bank has its own currencies on the homepage. Not on an older server, and not without banks. */
+export const isPerBank = (kind: PriceKind, { sources }: Pick<PricesAdmin, 'sources'>) => {
+  const banks = kind === 'currency' ? sources.filter((source) => source.kind === kind) : [];
+  return banks.length > 0 && banks.every(({ homeItems }) => homeItems);
+};
+
+/** The same state with another choice for one bank, as the server will answer it. */
+export function withHomeItems(data: PricesAdmin, sourceId: string, homeItems: string[]): PricesAdmin {
+  const sources = data.sources.map((source) => (source.id === sourceId ? { ...source, homeItems } : source));
+  const anywhere = new Set(sources.flatMap((source) => source.homeItems ?? []));
+  return { ...data, sources, items: data.items.map((item) => (item.kind === 'currency' ? { ...item, onHome: anywhere.has(item.id) } : item)) };
+}
 
 /** Those of one kind, in their order. */
 export const ofKind = <T extends PriceItem | PriceSource>(list: readonly T[], kind: PriceKind): T[] =>

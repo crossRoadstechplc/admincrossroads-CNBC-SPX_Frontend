@@ -465,6 +465,7 @@ export function createApi(getClient: () => SupabaseClient, getConnection: () => 
     adminSavePriceSource: onlyInExpress,
     adminDeletePriceSource: onlyInExpress,
     adminOrderPriceSources: onlyInExpress,
+    adminSetBankItems: onlyInExpress,
     adminSavePriceItem: onlyInExpress,
     adminDeletePriceItem: onlyInExpress,
     adminOrderPriceItems: onlyInExpress,

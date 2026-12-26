@@ -475,6 +475,8 @@ export interface PriceSource extends PriceSourceInput {
   id: string;
   onHome: boolean;
   shortName: string;
+  /** Only for currencies: the items this bank shows on the homepage, at most 5, in their order. Missing on an older server. */
+  homeItems?: string[];
   position: number;
   lastCheckedAt: string | null;
   lastSuccessAt: string | null;
@@ -500,7 +502,7 @@ export interface PriceItemInput {
   code: string;
   unit: string;
   decimals: number;
-  /** At most 5 of a kind. */
+  /** At most 5 of a kind. For a currency: whether any bank shows it there. */
   onHome: boolean;
   visible: boolean;
 }
@@ -511,7 +513,7 @@ export interface PriceItem extends PriceItemInput {
   current: Price | null;
   held: HeldPrice[];
   /** Only for currencies: the newest price of each bank. Missing on a server where typed prices have no bank. */
-  latest?: { sourceId: string; value: number; selling: number | null; asOf: string }[];
+  latest?: { sourceId: string; value: number; selling: number | null; asOf: string; typed?: boolean }[];
   problem: string | null;
 }
 
@@ -743,6 +745,8 @@ export interface Api {
   adminDeletePriceSource(id: string): Promise<void>;
   /** All ids of that kind. */
   adminOrderPriceSources(kind: PriceKind, ids: string[]): Promise<void>;
+  /** The whole choice of currencies that a bank shows on the homepage. */
+  adminSetBankItems(sourceId: string, itemIds: string[]): Promise<void>;
   /** A new item may bring its first price. Both are saved, or neither. */
   adminSavePriceItem(id: string | null, input: PriceItemInput & { price?: TypedPrice }): Promise<void>;
   adminDeletePriceItem(id: string): Promise<void>;

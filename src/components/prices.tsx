@@ -108,7 +108,7 @@ function Group({
       </View>
       {banks.length > 1 && (
         <BankTabs
-          banks={banks}
+          names={banks.map(({ outlet }) => outlet.name)}
           chosen={chosen}
           onChoose={(index) => {
             setChosen(index);
@@ -216,7 +216,7 @@ function Item({
   // The bank stands in the tab and under the list.
   const from = [formatDate(price.asOf), !shown && price.sourceName].filter(Boolean).join(' · ');
   const id = `price-${item.id}`;
-  const second = texts[1] === '–' ? 'not known' : texts[1];
+  const second = texts[1] === '-' ? 'not known' : texts[1];
   const about = `${item.name}${note ? `, ${note}` : ''}. ${columns[0]} ${texts[0]}. ${columns[1]} ${second}. ${from}`;
   return (
     <View role="listitem" style={styles.item}>
