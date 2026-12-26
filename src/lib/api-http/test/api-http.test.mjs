@@ -184,8 +184,9 @@ test('every method for topics, articles, Learn, figures, search and the homepage
   await admin.adminOrderExplainers('basics', [article.id]);
   assert.deepEqual((await visitor.getLearnPath()).map((l) => [l.level, l.articles.length]), [['basics', 1], ['first', 0], ['further', 0]]);
   assert.deepEqual((await visitor.listTerms()).map((t) => t.term), ['Bond']);
-  assert.deepEqual([...new Set((await visitor.search('bond & "co"? #')).concat(await visitor.search('what is')).map((r) => r.type))], ['article']);
-  assert.deepEqual((await visitor.search('bond')).map((r) => r.type).sort(), ['article', 'term']);
+  const found = async (words) => (await visitor.search(words)).flatMap((group) => group.results.map((hit) => hit.type));
+  assert.deepEqual([...new Set((await found('bond & "co"? #')).concat(await found('what is')))], ['article']);
+  assert.deepEqual([...new Set(await found('bond'))].sort(), ['article', 'term']);
   assert.deepEqual(await visitor.search('\u{1f600}'.repeat(300)), []);
   const page = await visitor.getTopicPage('markets');
   assert.deepEqual([page.topic.intro, page.explainers.length, page.videos.length, page.figures.length], ['Hello', 1, 1, 1]);

@@ -1,7 +1,7 @@
 import {
   ApiError, type Api, type Article, type ArticleSummary, type BankRates, type Comment, type Content, type CurrentUser, type Figure,
   type FigureValue, type Homepage, type HomepageSettings, type LearnLevel, type MarketGroup, type Member, type NewsOutlet, type NewsroomStatus, type Page, type PricesAdmin, type RatesFeedStatus, type ReportedComment,
-  type ReviewCounts, type ReviewItem, type SearchResult, type SitemapItem, type Term, type Topic, type TopicPage, type TranscriptDraft, type Writer, type YouTubeConnection,
+  type ReviewCounts, type ReviewItem, type SearchGroup, type SearchHit, type SearchKind, type SitemapItem, type Term, type Topic, type TopicPage, type TranscriptDraft, type Writer, type YouTubeConnection,
   type YouTubeFeedStatus,
 } from '../types';
 import { goToGoogle, requireInAppPath, takeReturn } from './google';
@@ -24,6 +24,20 @@ const withNewFields = (article: Article): Article => ({
   ...article, sources: article.sources ?? [], seoTitle: article.seoTitle ?? '', seoDescription: article.seoDescription ?? '',
   updatedAt: article.updatedAt ?? article.publishedAt ?? article.createdAt,
 });
+
+/** A server from before the search over everything answers with one list, whatever is asked. */
+type OldHit = { type: 'article'; article: ArticleSummary } | { type: 'video'; video: Content } | { type: 'term'; term: Term };
+
+function searchGroups(answer: { groups: SearchGroup[] } | OldHit[]): SearchGroup[] {
+  if (!Array.isArray(answer)) return answer.groups;
+  const groups = new Map<SearchKind, SearchHit[]>([['stories', []], ['videos', []], ['lessons', []], ['words', []]]);
+  for (const hit of answer) {
+    if (hit.type === 'term') groups.get('words')!.push(hit);
+    else if (hit.type === 'video') groups.get('videos')!.push({ ...hit, excerpt: '' });
+    else groups.get(hit.article.kind === 'explainer' ? 'lessons' : 'stories')!.push({ ...hit, excerpt: '' });
+  }
+  return [...groups].flatMap(([kind, results]) => (results.length ? [{ kind, total: results.length, results: results.slice(0, 20) }] : []));
+}
 
 /** Talks to server/. Takes a getter so that nothing is needed until the first call. */
 export function createApi(getBaseUrl: () => string, tokens: TokenStore): Api {
@@ -174,7 +188,8 @@ export function createApi(getBaseUrl: () => string, tokens: TokenStore): Api {
     listFigures: () => request<Figure[]>('GET', '/api/figures'),
     getFigureHistory: (figureId) => request<FigureValue[]>('GET', `/api/figures/${id(figureId)}/history`),
     getBankRates: () => request<BankRates | null>('GET', '/api/bank-rates'),
-    search: (query) => request<SearchResult[]>('GET', withQuery('/api/search', { q: [...query].slice(0, 200).join('') })),
+    search: async (query) =>
+      searchGroups(await request('GET', withQuery('/api/search', { q: [...query].slice(0, 200).join(''), scope: 'all' }))),
 
     hasLiked: async (contentId) => (await request<{ liked: boolean }>('GET', `/api/content/${id(contentId)}/like`)).liked,
     setLiked: (contentId, liked) => request('PUT', `/api/content/${id(contentId)}/like`, { liked }),

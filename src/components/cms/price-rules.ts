@@ -1,4 +1,4 @@
-import type { PriceItem, PriceItemInput, PriceKind, PriceSource, PriceSourceInput } from '@/lib/types';
+import type { PriceItem, PriceItemInput, PriceKind, PricesAdmin, PriceSource, PriceSourceInput } from '@/lib/types';
 
 import { changePercent } from './daily-rules';
 import { showPercent } from './formats';
@@ -25,6 +25,13 @@ export const toItemInput = ({ kind, name, code, unit, decimals, onHome, visible 
   visible,
 });
 export const toSourceInput = ({ kind, name, url, enabled }: PriceSourceInput): PriceSourceInput => ({ kind, name, url, enabled });
+
+/** What visitors call a bank. */
+export const bankName = ({ name, shortName }: Pick<PriceSource, 'name' | 'shortName'>) => shortName || name;
+
+/** The banks a typed price can belong to. Null for the other kinds, and on a server where typed prices have no bank. */
+export const banksFor = (kind: PriceKind, { items, sources }: Pick<PricesAdmin, 'items' | 'sources'>): PriceSource[] | null =>
+  kind === 'currency' && ofKind(items, kind).every((item) => item.latest) ? ofKind(sources, kind) : null;
 
 /** Those of one kind, in their order. */
 export const ofKind = <T extends PriceItem | PriceSource>(list: readonly T[], kind: PriceKind): T[] =>

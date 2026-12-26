@@ -9,10 +9,12 @@ import { useLoad } from '@/hooks/use-load';
 import { api } from '@/lib/api';
 import type { MarketGroup, Price, PricedItem } from '@/lib/types';
 
+import { bankKey, banksOf, BankTabs, paneProps, type Banks } from './bank-tabs';
 import { Change } from './figures';
+import { PriceTable } from './home/price-table';
 import { TextLink } from './legal';
 import { LineChart } from './line-chart';
-import { chartUnit, columnWidth, groupNote, inOrder, itemNote, PRICE_GROUPS, priceTexts } from './price-parts';
+import { chartUnit, columnWidth, groupNote, groupSource, inOrder, itemNote, PRICE_GROUPS, priceTexts } from './price-parts';
 import { Icon } from './ui/icon';
 import { StateBlock } from './ui/notice';
 import { SectionTitle } from './ui/section-title';
@@ -23,37 +25,80 @@ export function Prices({
   groups,
   startAt,
   startOpen,
+  startBank,
+  onBank,
 }: {
   groups: MarketGroup[];
   /** The group a link asked for, which is scrolled to. */
   startAt?: string;
   /** The item a link asked for, which is open from the start. */
   startOpen?: string;
+  /** The bank a link asked for. */
+  startBank?: string;
+  /** Told when somebody chooses a bank. */
+  onBank: (bank: string) => void;
 }) {
   return (
     <View style={styles.all}>
       <SectionTitle>Prices today</SectionTitle>
       {inOrder(groups).map((group) => (
-        <Group key={group.kind} group={group} scrollHere={group.kind === startAt} startOpen={startOpen} />
+        <Group
+          key={group.kind}
+          group={group}
+          scrollHere={group.kind === startAt}
+          startOpen={startOpen}
+          startBank={startBank}
+          onBank={onBank}
+        />
       ))}
     </View>
   );
 }
 
-function Group({ group, scrollHere, startOpen }: { group: MarketGroup; scrollHere: boolean; startOpen?: string }) {
+/** The bank to start with. One that has the currency a link asked for comes before one that does not. */
+function firstBank(banks: Banks, group: MarketGroup, startBank?: string, startOpen?: string): number {
+  const wanted = banks.findIndex((bank) => bankKey(bank) === startBank);
+  const item = group.items.find(({ id }) => id === startOpen);
+  const has = (bank?: Banks[number]) => Boolean(bank?.items.some(({ id }) => id === startOpen));
+  if (!item || !banks.some(has)) return Math.max(wanted, 0);
+  if (has(banks[wanted])) return wanted;
+  const shown = banks.findIndex((bank) => has(bank) && bankKey(bank) === item.price.sourceId);
+  return shown >= 0 ? shown : banks.findIndex(has);
+}
+
+const isSame = (a: Price, b: Price) => a.sourceId === b.sourceId && (a.sourceId !== null || a.sourceName === b.sourceName);
+
+function Group({
+  group,
+  scrollHere,
+  startOpen,
+  startBank,
+  onBank,
+}: {
+  group: MarketGroup;
+  scrollHere: boolean;
+  startOpen?: string;
+  startBank?: string;
+  onBank: (bank: string) => void;
+}) {
   const { kind, items } = group;
-  const { title, item: itemTitle, columns } = PRICE_GROUPS[kind];
-  const phone = useBreakpoint() === 'phone';
+  const { title } = PRICE_GROUPS[kind];
+  const banks = kind === 'currency' ? banksOf(group) : [];
+  const [chosen, setChosen] = useState(() => firstBank(banks, group, startBank, startOpen));
+  const bank = banks[chosen] ?? banks[0];
   const top = useRef<ComponentRef<typeof View>>(null);
   useEffect(() => {
     // Exists on web only. Elsewhere the reader scrolls.
     if (scrollHere) (top.current as unknown as Partial<HTMLElement> | null)?.scrollIntoView?.();
   }, [scrollHere]);
 
-  const texts = items.map((item) => priceTexts(item, item.price));
-  const widths = [0, 1].map((n) => ({
-    width: Math.max(columnWidth(texts.map((pair) => pair[n]), n === 1 && kind !== 'currency' ? 22 : 0), phone ? 58 : 110),
-  }));
+  /** The same items with the prices of the chosen bank, and all others to compare with. */
+  const atBank = bank?.items.map((item) => {
+    const shown = items.find(({ id }) => id === item.id)!;
+    return { ...item, others: [shown.price, ...shown.others].filter((price) => !isSame(price, item.price)) };
+  });
+  // In no bank's tab, because every price is older.
+  const older = bank ? items.filter(({ id }) => !banks.some((one) => one.items.some((item) => item.id === id))) : [];
   return (
     <View ref={top} role="region" aria-label={title} style={styles.group}>
       <View style={styles.head}>
@@ -61,11 +106,66 @@ function Group({ group, scrollHere, startOpen }: { group: MarketGroup; scrollHer
           {title}
         </AppText>
       </View>
+      {banks.length > 1 && (
+        <BankTabs
+          banks={banks}
+          chosen={chosen}
+          onChoose={(index) => {
+            setChosen(index);
+            onBank(bankKey(banks[index]));
+          }}
+        />
+      )}
       {groupNote(group) ? (
         <AppText variant="small" style={styles.note}>
           {groupNote(group)}
         </AppText>
       ) : null}
+      {bank && atBank ? (
+        <>
+          {/* One list for all banks, so that an opened currency stays open when another bank is chosen. */}
+          <View {...(banks.length > 1 && paneProps(chosen))}>
+            <Items items={atBank} all={items} startOpen={startOpen} />
+            <AppText variant="small" style={styles.source}>
+              {groupSource(atBank).day} · Source: <SourceLink price={bank.outlet} />
+            </AppText>
+          </View>
+          {older.length > 0 && (
+            <>
+              <AppText variant="headlineSmall" level={4 as 3} style={styles.older}>
+                Older prices
+              </AppText>
+              <Items items={older} startOpen={startOpen} />
+            </>
+          )}
+          {/* The other banks stay in the page, so that search engines find all rates. */}
+          {banks.map(
+            (one, index) =>
+              one !== bank && (
+                <View key={bankKey(one)} {...paneProps(index)} style={styles.away}>
+                  <PriceTable kind={kind} label={`${title}, ${one.outlet.name}`} items={one.items} />
+                </View>
+              ),
+          )}
+        </>
+      ) : (
+        <Items items={items} startOpen={startOpen} />
+      )}
+    </View>
+  );
+}
+
+/** Rows that open. `all` has the same items as the server shows them, when these are the prices of one bank. */
+function Items({ items, all, startOpen }: { items: PricedItem[]; all?: PricedItem[]; startOpen?: string }) {
+  const { kind } = items[0];
+  const { item: itemTitle, columns } = PRICE_GROUPS[kind];
+  const phone = useBreakpoint() === 'phone';
+  const texts = items.map((item) => priceTexts(item, item.price));
+  const widths = [0, 1].map((n) => ({
+    width: Math.max(columnWidth(texts.map((pair) => pair[n]), n === 1 && kind !== 'currency' ? 22 : 0), phone ? 58 : 110),
+  }));
+  return (
+    <>
       {/* Each row below says these words itself to screen readers. */}
       <View aria-hidden style={[styles.row, phone && styles.tight, styles.rowHead]}>
         <AppText variant="small" style={styles.name}>
@@ -80,20 +180,30 @@ function Group({ group, scrollHere, startOpen }: { group: MarketGroup; scrollHer
       </View>
       <View role="list">
         {items.map((item, index) => (
-          <Item key={item.id} item={item} texts={texts[index]} widths={widths} startOpen={item.id === startOpen} />
+          <Item
+            key={item.id}
+            item={item}
+            shown={all?.find(({ id }) => id === item.id)?.price}
+            texts={texts[index]}
+            widths={widths}
+            startOpen={item.id === startOpen}
+          />
         ))}
       </View>
-    </View>
+    </>
   );
 }
 
 function Item({
   item,
+  shown,
   texts,
   widths,
   startOpen,
 }: {
   item: PricedItem;
+  /** The price outside the tabs, whose outlet the history comes from. Only for a row of one bank. */
+  shown?: Price;
   texts: [string, string];
   widths: { width: number }[];
   startOpen: boolean;
@@ -103,7 +213,8 @@ function Item({
   const { kind, price } = item;
   const { columns } = PRICE_GROUPS[kind];
   const note = itemNote(item);
-  const from = [formatDate(price.asOf), price.sourceName].filter(Boolean).join(' · ');
+  // The bank stands in the tab and under the list.
+  const from = [formatDate(price.asOf), !shown && price.sourceName].filter(Boolean).join(' · ');
   const id = `price-${item.id}`;
   const second = texts[1] === '–' ? 'not known' : texts[1];
   const about = `${item.name}${note ? `, ${note}` : ''}. ${columns[0]} ${texts[0]}. ${columns[1]} ${second}. ${from}`;
@@ -144,7 +255,7 @@ function Item({
       {open && (
         <View nativeID={id} style={styles.detail}>
           <Outlets item={item} />
-          <History item={item} />
+          <History item={item} source={shown ?? price} />
         </View>
       )}
     </View>
@@ -178,7 +289,9 @@ function Outlets({ item }: { item: PricedItem }) {
         {rows.map((one, index) => (
           <View key={`${one.sourceId}-${index}`} role="row" style={[styles.row, styles.inner, styles.line, phone && styles.rowPhone, phone && styles.end]}>
             <View role="cell" style={phone ? styles.full : styles.name}>
-              <OutletName price={one} />
+              <AppText variant="label">
+                <SourceLink price={one} />
+              </AppText>
               <AppText variant="meta">
                 {formatDate(one.asOf)}
                 {index === 0 && others.length > 0 ? ' · Shown above' : ''}
@@ -203,16 +316,11 @@ function Outlets({ item }: { item: PricedItem }) {
   );
 }
 
-function OutletName({ price: { sourceName, sourceUrl } }: { price: Price }) {
-  if (!sourceUrl?.startsWith('https://')) return <AppText variant="label">{sourceName}</AppText>;
-  return (
-    <AppText variant="label">
-      <TextLink href={sourceUrl as Href}>{sourceName}</TextLink>
-    </AppText>
-  );
+function SourceLink({ price: { sourceName, sourceUrl } }: { price: Pick<Price, 'sourceName' | 'sourceUrl'> }) {
+  return sourceUrl?.startsWith('https://') ? <TextLink href={sourceUrl as Href}>{sourceName}</TextLink> : sourceName;
 }
 
-function History({ item }: { item: PricedItem }) {
+function History({ item, source }: { item: PricedItem; source: Price }) {
   const phone = useBreakpoint() === 'phone';
   const { status, data, error, retry } = useLoad(
     useCallback(async () => (await api.getPriceHistory(item.id)).map((value) => ({ ...value, id: value.asOf })), [item.id]),
@@ -221,6 +329,7 @@ function History({ item }: { item: PricedItem }) {
     <View style={styles.part}>
       <AppText variant="headlineSmall" level={3}>
         {item.kind === 'currency' ? 'Buying price over time' : 'Price over time'}
+        {isSame(source, item.price) ? '' : `: ${source.sourceName}`}
       </AppText>
       {status === 'loading' && <StateBlock loading />}
       {status === 'error' && <StateBlock title="The history could not be loaded" message={error} onRetry={retry} />}
@@ -229,7 +338,7 @@ function History({ item }: { item: PricedItem }) {
         <>
           <LineChart name={item.name} values={data} decimals={item.decimals} unit={chartUnit(item)} daily height={phone ? 220 : 280} />
           <AppText variant="meta">
-            {[item.name, chartUnit(item)].filter(Boolean).join(', ')}. Source: {item.price.sourceName}. The scale does not start at zero.
+            {[item.name, chartUnit(item)].filter(Boolean).join(', ')}. Source: {source.sourceName}. The scale does not start at zero.
           </AppText>
         </>
       )}
@@ -242,6 +351,9 @@ const styles = StyleSheet.create({
   group: { borderWidth: 1, borderColor: Colors.border },
   head: { backgroundColor: Colors.primary, borderTopWidth: 4, borderTopColor: Colors.accent, paddingVertical: 11, paddingHorizontal: Spacing.md },
   note: { paddingHorizontal: Spacing.md, paddingTop: 12 },
+  source: { padding: Spacing.md, fontSize: 13, lineHeight: 18 },
+  older: { paddingHorizontal: Spacing.md, paddingTop: Spacing.sm },
+  away: { display: 'none' },
   item: { borderBottomWidth: 1, borderBottomColor: Colors.border },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, paddingVertical: 9, paddingHorizontal: Spacing.md },
   rowHead: { borderBottomWidth: 1, borderBottomColor: Colors.inputBorder },

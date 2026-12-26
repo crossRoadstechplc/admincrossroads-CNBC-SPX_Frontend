@@ -403,7 +403,7 @@ export type PriceKind = 'currency' | 'commodity' | 'share';
 
 /** What one outlet, or an admin, says something costs. */
 export interface Price {
-  /** Null when an admin typed it. */
+  /** Null when an admin typed it, but a currency's always has its bank. */
   sourceId: string | null;
   sourceName: string;
   sourceUrl: string | null;
@@ -429,6 +429,24 @@ export interface PricedItem {
   others: Price[];
 }
 
+/** What one bank says. On the homepage only for the items there, in GET /api/prices for all of them. */
+export interface HomeOutlet {
+  sourceId: string;
+  /** The short name for visitors, or the outlet's name. */
+  name: string;
+  sourceName: string;
+  sourceUrl: string | null;
+  /** In the order of the group's items. An item without a price here is left out. */
+  prices: {
+    itemId: string;
+    value: number;
+    selling: number | null;
+    asOf: string;
+    /** Only when an admin typed a link for this price that is not the bank's page. */
+    sourceUrl?: string;
+  }[];
+}
+
 export interface MarketGroup {
   kind: PriceKind;
   items: PricedItem[];
@@ -436,19 +454,27 @@ export interface MarketGroup {
   total: number;
   /** How many of all of them rose, fell or stayed the same. Without those that have no day before. */
   moves: { up: number; down: number; same: number };
+  /** Only for currencies: on the homepage the banks chosen for it, elsewhere all. Missing on a server from before the banks. */
+  outlets?: HomeOutlet[];
 }
 
 export interface PriceSourceInput {
   /** Cannot be changed later. */
   kind: PriceKind;
   name: string;
-  /** https address. */
+  /** https address. Only a currency's may be empty: a bank whose prices are typed by hand. */
   url: string;
   enabled: boolean;
+  /** Only for currencies, no limit. Left out: unchanged, or false for a new one. */
+  onHome?: boolean;
+  /** For visitors, at most 40 characters. Left out: unchanged, or empty for a new one. */
+  shortName?: string;
 }
 
 export interface PriceSource extends PriceSourceInput {
   id: string;
+  onHome: boolean;
+  shortName: string;
   position: number;
   lastCheckedAt: string | null;
   lastSuccessAt: string | null;
@@ -484,6 +510,8 @@ export interface PriceItem extends PriceItemInput {
   position: number;
   current: Price | null;
   held: HeldPrice[];
+  /** Only for currencies: the newest price of each bank. Missing on a server where typed prices have no bank. */
+  latest?: { sourceId: string; value: number; selling: number | null; asOf: string }[];
   problem: string | null;
 }
 
@@ -492,6 +520,8 @@ export interface TypedPrice {
   value: number;
   selling?: number;
   asOf: string;
+  /** Only for currencies: the bank it belongs to. Without it the server looks for `sourceName`, or adds a bank with that name. */
+  sourceId?: string;
   sourceName: string;
   sourceUrl?: string;
 }
@@ -536,10 +566,22 @@ export interface TopicPage {
   videos: Content[];
 }
 
-export type SearchResult =
-  | { type: 'article'; article: ArticleSummary }
-  | { type: 'video'; video: Content }
-  | { type: 'term'; term: Term };
+export type SearchKind = 'stories' | 'videos' | 'lessons' | 'words' | 'prices' | 'topics';
+
+/** `excerpt` is plain text around the first match, or empty when the title says it all. */
+export type SearchHit =
+  | { type: 'article'; article: ArticleSummary; excerpt: string }
+  | { type: 'video'; video: Content; excerpt: string }
+  | { type: 'term'; term: Term }
+  | { type: 'price'; item: Omit<PricedItem, 'others'> }
+  | { type: 'topic'; topic: Pick<Topic, 'slug' | 'name'> };
+
+export interface SearchGroup {
+  kind: SearchKind;
+  /** All that were found. `results` has at most 20 of them, the best ones first. */
+  total: number;
+  results: SearchHit[];
+}
 
 /** The approval that lets the server read captions from the YouTube channel. */
 export interface YouTubeConnection {
@@ -591,7 +633,8 @@ export interface Api {
   getFigureHistory(id: string): Promise<FigureValue[]>;
   /** Null until the first rates have arrived. */
   getBankRates(): Promise<BankRates | null>;
-  search(query: string): Promise<SearchResult[]>;
+  /** Everything public that has all the words. Groups without results are left out. */
+  search(query: string): Promise<SearchGroup[]>;
   /** Every public page with its own address. Newest first, at most 5000. */
   listSitemap(): Promise<SitemapItem[]>;
   // engagement: everything that writes needs an account and rejects with `unauthorized` without one, except recordShare

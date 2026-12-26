@@ -17,7 +17,7 @@ import { moved } from './formats';
 import { Section } from './page';
 import { HOME_IS_FULL } from './price-item-fields';
 import { PriceItemForm } from './price-item-form';
-import { MOST_ON_HOME, ofKind, PRICE_WORDS, toItemInput } from './price-rules';
+import { banksFor, MOST_ON_HOME, ofKind, PRICE_WORDS, toItemInput } from './price-rules';
 import type { PricePartProps } from './price-types';
 import { TickBox } from './tick-box';
 import { TypedPriceForm } from './typed-price-form';
@@ -82,10 +82,11 @@ export function PriceItems({ kind, data, work, send, setData, refresh }: PricePa
       {typing && (
         <TypedPriceForm
           item={typing}
+          banks={banksFor(kind, data)}
           onClose={() => setTyping(null)}
-          save={async (price) => {
+          save={async (price, words) => {
             await work(() => api.adminTypePrice(typing.id, price));
-            setMessage(`The price of ${typing.name} is published.`);
+            setMessage(words);
           }}
         />
       )}

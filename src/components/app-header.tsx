@@ -15,6 +15,7 @@ import { api } from '@/lib/api';
 import type { Topic } from '@/lib/types';
 
 import { CnbcAfricaLogo, SpxLogo } from './brand-logo';
+import { SiteSearch, useSiteSearch } from './search/site-search';
 import { SectionRule } from './ui/section-title';
 import { Button, LinkButton } from './ui/button';
 import { Dialog } from './ui/dialog';
@@ -52,7 +53,21 @@ export function AppHeader() {
   /** The page the menu was opened on, so that going to another page closes it. */
   const [openOn, setOpenOn] = useState<string | null>(null);
   const open = openOn === pathname;
-  const close = () => setOpenOn(null);
+  const search = useSiteSearch(pathname);
+  const close = () => {
+    setOpenOn(null);
+    search.close();
+  };
+  const openSearch = {
+    expanded: search.open,
+    onHoverIn: search.prepare,
+    onPressIn: search.prepare,
+    onFocus: search.prepare,
+    onPress: () => {
+      setOpenOn(null);
+      search.show();
+    },
+  };
   const toggle = () => setOpenOn(open ? null : pathname);
   const root = useRef<ComponentRef<typeof View>>(null);
   const opener = useRef<ComponentRef<typeof Pressable>>(null);
@@ -132,9 +147,7 @@ export function AppHeader() {
         </View>
         {phone && (
           <View style={styles.tools}>
-            <FollowLink href="/search" replace={replace} onFollow={follow('/search')} label="Search">
-              <IconButton icon="search" />
-            </FollowLink>
+            <IconButton icon="search" label="Search" {...openSearch} />
             <IconButton
               ref={opener}
               icon={open ? 'close' : 'menu'}
@@ -166,15 +179,7 @@ export function AppHeader() {
                 </FollowLink>
               ))}
               <View style={styles.push} />
-              <FollowLink href="/search" replace={replace} onFollow={follow('/search')}>
-                <NavItem
-                  label="Search"
-                  icon="search"
-                  iconFirst
-                  iconOnly={narrow && account?.isAdmin}
-                  current={currentFor('/search', pathname)}
-                />
-              </FollowLink>
+              <NavItem label="Search" icon="search" iconFirst iconOnly={narrow && account?.isAdmin} lit={search.open} {...openSearch} />
             </View>
             {account && (
               <View role="group" aria-label={`Account of ${name}`} style={styles.account}>
@@ -225,6 +230,7 @@ export function AppHeader() {
           )}
         </PhoneMenu>
       )}
+      <SiteSearch search={search} go={{ follow, replace }} />
       <Dialog
         open={error !== null}
         title="You are still logged in"
@@ -328,6 +334,7 @@ function NavItem({
   iconOnly,
   flipped,
   current,
+  lit,
   expanded,
   ...rest
 }: PressProps & {
@@ -338,6 +345,8 @@ function NavItem({
   iconOnly?: boolean;
   flipped?: boolean;
   current?: 'page' | 'true';
+  /** Looks chosen while what it opened is over the page. */
+  lit?: boolean;
   expanded?: boolean;
 }) {
   const attributes = { 'aria-current': current, ...(iconOnly && { 'aria-label': label }) };
@@ -351,7 +360,7 @@ function NavItem({
         styles.link,
         iconOnly && styles.linkIcon,
         iconFirst && styles.linkReversed,
-        isActive(state) && styles.linkHovered,
+        (lit || isActive(state)) && styles.linkHovered,
       ]}>
       {!iconOnly && (
         <AppText variant="label" color={Colors.onPrimary} style={styles.linkText}>
@@ -359,7 +368,7 @@ function NavItem({
         </AppText>
       )}
       {icon && <Icon name={icon} size={iconOnly ? 20 : 16} color={Colors.onPrimary} flipped={flipped} />}
-      {current && <View style={styles.underline} />}
+      {(current || lit) && <View style={styles.underline} />}
     </Pressable>
   );
 }

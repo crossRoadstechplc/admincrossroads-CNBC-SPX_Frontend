@@ -14,6 +14,8 @@ export const Colors = {
   /** Darker than `border`, so form controls stand out enough to be seen. */
   inputBorder: '#8291A7',
   surface: '#F1F5F9',
+  /** Behind the words that were searched for. */
+  mark: '#FFE3B0',
   background: '#FFFFFF',
   destructive: '#EF4444',
   /** Darker red for text and buttons, where #EF4444 is too light to read. */

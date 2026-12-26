@@ -27,7 +27,7 @@ export function AppFooter() {
               }))}
             />
           )}
-          <Column title="More" links={[...MENU, { href: '/search', label: 'Search' }]} />
+          <Column title="More" links={[...MENU]} />
         </View>
         <View style={styles.end}>
           <AppText variant="meta" color={Colors.mutedOnPrimary}>

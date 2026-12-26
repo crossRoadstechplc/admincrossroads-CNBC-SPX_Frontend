@@ -61,7 +61,8 @@ export default function MarketDataScreen() {
 
 function MarketData({ first }: { first: Answer<Data> | null }) {
   const { status, data, error, retry } = useLoad(load, first);
-  const params = useLocalSearchParams<{ figure?: string; prices?: string; price?: string }>();
+  const params = useLocalSearchParams<{ figure?: string; prices?: string; price?: string; bank?: string }>();
+  const router = useRouter();
   const groups = data?.prices?.filter((group) => group.items.length > 0) ?? [];
   const figures = data?.figures ?? [];
   return (
@@ -71,7 +72,16 @@ function MarketData({ first }: { first: Answer<Data> | null }) {
       {status === 'ready' && (
         <>
           {!data.prices && <StateBlock title="Today’s prices could not be loaded" onRetry={retry} />}
-          {groups.length > 0 && <Prices groups={groups} startAt={params.prices} startOpen={params.price} />}
+          {groups.length > 0 && (
+            <Prices
+              key={`${params.prices} ${params.price}`}
+              groups={groups}
+              startAt={params.prices}
+              startOpen={params.price}
+              startBank={params.bank}
+              onBank={(bank) => router.setParams({ bank })}
+            />
+          )}
           {!data.figures && <StateBlock title="The figures over time could not be loaded" onRetry={retry} />}
           {figures.length > 0 && (
             <FiguresPart titled={groups.length > 0} scrollHere={groups.length > 0 && Boolean(params.figure)}>

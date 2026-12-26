@@ -10,7 +10,7 @@ import { AppText } from '@/components/ui/text';
 import { Colors, Spacing } from '@/constants/theme';
 import { errorMessage } from '@/hooks/errors';
 import { api } from '@/lib/api';
-import type { PriceKind, PriceSource, PriceSourceInput } from '@/lib/types';
+import type { PriceItem, PriceKind, PriceSource, PriceSourceInput } from '@/lib/types';
 
 import { MoveButtons, Saved, Toggle } from './bits';
 import { DeleteDialog } from './delete-dialog';
@@ -20,7 +20,23 @@ import { formatDateTime, moved } from './formats';
 import { Section } from './page';
 import { fullAddress, ofKind, PRICE_WORDS, toSourceInput } from './price-rules';
 import type { PricePartProps } from './price-types';
+import { TickBox } from './tick-box';
+import { dayInEthiopia } from './typed-price-fields';
 import { useSaveLatest } from './use-save-latest';
+
+const DAY = 86_400_000;
+/** The site leaves out prices that are older. */
+const FRESH_DAYS = 3;
+
+/** Whether the homepage has something to show from this bank. */
+function hasFresh({ id, lastSuccessAt }: PriceSource, items: PriceItem[], now: number): boolean {
+  // Without the prices of each bank, the last reading says nearly the same.
+  if (items.some((item) => !item.latest)) return lastSuccessAt !== null && now - Date.parse(lastSuccessAt) < FRESH_DAYS * DAY;
+  const oldest = dayInEthiopia(now - FRESH_DAYS * DAY);
+  return items.some(
+    (item) => item.onHome && item.visible && item.latest?.some(({ sourceId, asOf }) => sourceId === id && dayInEthiopia(Date.parse(asOf)) >= oldest),
+  );
+}
 
 /** The websites where prices of one kind are read. */
 export function PriceSources({ kind, data, work, send, setData, refresh }: PricePartProps) {
@@ -29,6 +45,7 @@ export function PriceSources({ kind, data, work, send, setData, refresh }: Price
   const [message, setMessage] = useState<string | null>(null);
   const sources = ofKind(data.sources, kind);
   const { many } = PRICE_WORDS[kind];
+  const first = kind === 'currency' ? 'The first one is the first tab on the site. ' : 'Visitors see the price of the first one. ';
   const order = useSaveLatest<string[]>((ids) => send(() => api.adminOrderPriceSources(kind, ids)), () => void refresh());
   // Another outlet may be the shown one now.
   useEffect(() => {
@@ -52,13 +69,14 @@ export function PriceSources({ kind, data, work, send, setData, refresh }: Price
       {order.error && <Notice tone="error">The order could not be saved. {order.error}</Notice>}
       <Saved>{message ?? (order.saving ? 'Saving the order.' : order.saved ? 'Order saved.' : null)}</Saved>
       <AppText variant="small">
-        {sources.length > 1 ? 'Visitors see the price of the first one. ' : sources.length ? '' : 'No outlets yet. '}Some websites ask for permission first.
+        {sources.length > 1 ? first : sources.length ? '' : 'No outlets yet. '}Some websites ask for permission first.
       </AppText>
       <View>
         {sources.map((source, index) => (
           <Row
             key={source.id}
             source={source}
+            items={kind === 'currency' ? ofKind(data.items, kind) : []}
             index={index}
             count={sources.length}
             work={work}
@@ -82,7 +100,7 @@ export function PriceSources({ kind, data, work, send, setData, refresh }: Price
       <DeleteDialog
         item={deleting}
         title="Remove this outlet?"
-        message={(source) => `${source.name} is removed with all its past prices. This cannot be undone. To only stop reading it, switch it off.`}
+        message={(source) => `${source.name} is removed with all its past prices. This cannot be undone. To only ${source.url ? 'stop reading' : 'hide'} it, switch it off.`}
         confirmLabel="Remove"
         onDelete={async (source) => {
           await work(() => api.adminDeletePriceSource(source.id));
@@ -102,6 +120,7 @@ function lastRead({ enabled, lastCheckedAt, lastSuccessAt, problem }: PriceSourc
 
 function Row({
   source,
+  items,
   index,
   count,
   work,
@@ -110,23 +129,29 @@ function Row({
   onDelete,
 }: Pick<PricePartProps, 'work'> & {
   source: PriceSource;
+  /** The currencies, whose prices decide whether a bank shows on the homepage. */
+  items: PriceItem[];
   index: number;
   count: number;
   onMove: (from: number, to: number) => void;
   onEdit: () => void;
   onDelete: () => void;
 }) {
-  const { id, name, url, enabled, problem } = source;
-  /** The position the switch was just put in, until the server has answered. */
-  const [wanted, setWanted] = useState<boolean | null>(null);
+  const { id, kind, name, shortName, url, problem } = source;
+  /** What was just switched or ticked, until the server has answered. */
+  const [wanted, setWanted] = useState<{ enabled?: boolean; onHome?: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [now] = useState(() => Date.now());
+  const enabled = wanted?.enabled ?? source.enabled;
+  const onHome = wanted?.onHome ?? source.onHome;
+  const fresh = hasFresh(source, items, now);
 
-  async function turn(on: boolean) {
-    if (wanted !== null) return;
-    setWanted(on);
+  async function change(what: { enabled?: boolean; onHome?: boolean }) {
+    if (wanted) return;
+    setWanted(what);
     setError(null);
     try {
-      await work(() => api.adminSavePriceSource(id, { ...toSourceInput(source), enabled: on }));
+      await work(() => api.adminSavePriceSource(id, { ...toSourceInput(source), ...what }));
     } catch (e) {
       setError(errorMessage(e));
     }
@@ -141,16 +166,20 @@ function Row({
             {name}
           </AppText>
           <AppText variant="small" numberOfLines={2} style={styles.address}>
-            <TextLink href={url as Href}>{url.replace(/^https:\/\//, '')}</TextLink>
+            {url ? <TextLink href={url as Href}>{url.replace(/^https:\/\//, '')}</TextLink> : 'Prices by hand'}
           </AppText>
-          <AppText variant="meta">{lastRead(source)}</AppText>
+          {kind === 'currency' && shortName ? <AppText variant="meta">For visitors: {shortName}</AppText> : null}
+          {url ? <AppText variant="meta">{lastRead(source)}</AppText> : null}
         </View>
         <Toggle
-          label={wanted === null ? (enabled ? 'On' : 'Off') : wanted ? 'Switching on' : 'Switching off'}
+          label={wanted?.enabled === undefined ? (enabled ? 'On' : 'Off') : enabled ? 'Switching on' : 'Switching off'}
           name={name}
-          value={wanted ?? enabled}
-          onChange={(on) => void turn(on)}
+          value={enabled}
+          onChange={(on) => void change({ enabled: on })}
         />
+        {kind === 'currency' && (
+          <TickBox label="On the homepage" name={name} value={onHome} onChange={(on) => void change({ onHome: on })} />
+        )}
         <View style={styles.actions}>
           {count > 1 && <MoveButtons name={name} index={index} count={count} onMove={onMove} />}
           <Button label="Edit" variant="secondary" compact aria-label={`Edit ${name}`} onPress={onEdit} />
@@ -161,6 +190,9 @@ function Row({
         <AppText variant="small" color={Colors.destructiveStrong}>
           {problem}
         </AppText>
+      )}
+      {kind === 'currency' && source.onHome && !(source.enabled && fresh) && (
+        <AppText variant="small">{source.enabled ? 'Not on the homepage now: no fresh price for the currencies there.' : 'Not on the homepage now: switched off.'}</AppText>
       )}
       {error && <Notice tone="error">{error}</Notice>}
     </View>
@@ -178,12 +210,13 @@ function SourceForm({
   save: (id: string | null, input: PriceSourceInput) => Promise<void>;
   onClose: () => void;
 }) {
-  const [initial] = useState({ name: source?.name ?? '', url: source?.url ?? '', enabled: source?.enabled ?? true });
+  const [initial] = useState({ name: source?.name ?? '', url: source?.url ?? '', enabled: source?.enabled ?? true, shortName: source?.shortName ?? '' });
   const [form, setForm] = useState(initial);
   const [tried, setTried] = useState(false);
   const url = fullAddress(form.url);
   const nameError = form.name.trim() ? null : 'Enter a name.';
-  const urlError = isWebAddress(url) ? null : 'Enter a full address that starts with https://';
+  const byHand = kind === 'currency' && !url;
+  const urlError = byHand || isWebAddress(url) ? null : `Enter a full address that starts with https://${kind === 'currency' ? ', or leave it empty' : ''}.`;
   return (
     <FormDialog
       title={source ? 'Edit outlet' : `Add an outlet for ${PRICE_WORDS[kind].many}`}
@@ -192,7 +225,13 @@ function SourceForm({
       save={async () => {
         setTried(true);
         if (nameError || urlError) return false;
-        await save(source?.id ?? null, { kind, name: form.name.trim(), url, enabled: form.enabled });
+        await save(source?.id ?? null, {
+          kind,
+          name: form.name.trim(),
+          url,
+          enabled: form.enabled,
+          ...(kind === 'currency' && { shortName: form.shortName.trim() }),
+        });
         return true;
       }}>
       <Field
@@ -202,9 +241,18 @@ function SourceForm({
         error={tried ? nameError : null}
         onChangeText={(name) => setForm({ ...form, name })}
       />
+      {kind === 'currency' && (
+        <Field
+          label="Short name for visitors (optional)"
+          hint="Such as Commercial Bank"
+          value={form.shortName}
+          maxLength={40}
+          onChangeText={(shortName) => setForm({ ...form, shortName })}
+        />
+      )}
       <Field
-        label="Address"
-        hint={`The page with the prices.${source ? ' After a change, the first prices wait for your check.' : ''}`}
+        label={kind === 'currency' ? 'Address (optional)' : 'Address'}
+        hint={`The page with the prices.${kind === 'currency' ? ' Without it, prices are typed by hand.' : ''}${source?.url ? ' After a change, the first prices wait for your check.' : ''}`}
         placeholder="https://"
         value={form.url}
         maxLength={1000}
@@ -214,7 +262,7 @@ function SourceForm({
         autoCorrect={false}
         onChangeText={(text) => setForm({ ...form, url: text })}
       />
-      <Toggle label="Read this outlet" value={form.enabled} onChange={(enabled) => setForm({ ...form, enabled })} />
+      <Toggle label={byHand ? 'Show this bank' : 'Read this outlet'} value={form.enabled} onChange={(enabled) => setForm({ ...form, enabled })} />
     </FormDialog>
   );
 }

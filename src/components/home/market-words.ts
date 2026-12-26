@@ -1,14 +1,22 @@
 import { formatNumber } from '@/hooks/format';
 import type { Homepage, MarketGroup } from '@/lib/types';
 
+import { banksOf } from '../bank-tabs';
+
 export const hasMarkets = (home: Homepage) => Boolean(home.markets?.some((group) => group.items.length > 0));
 
 const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 const word = (n: number) => NUMBERS[n] ?? String(n);
 
 function dollar(groups: MarketGroup[]): string | null {
-  const usd = groups.find((group) => group.kind === 'currency')?.items.find((item) => item.code.toUpperCase() === 'USD');
+  const group = groups.find(({ kind }) => kind === 'currency');
+  const usd = group?.items.find((item) => item.code.toUpperCase() === 'USD');
   if (!usd) return null;
+  // The first bank that has it, because its tab is the one that is open below.
+  for (const { outlet, items } of group ? banksOf(group) : []) {
+    const item = items.find(({ id }) => id === usd.id);
+    if (item) return `One US dollar buys ${formatNumber(item.price.value, usd.decimals)} birr at ${outlet.name}.`;
+  }
   const place = usd.price.sourceName ? ` at ${usd.price.sourceName}` : '';
   return `One US dollar buys ${formatNumber(usd.price.value, usd.decimals)} birr${place}.`;
 }

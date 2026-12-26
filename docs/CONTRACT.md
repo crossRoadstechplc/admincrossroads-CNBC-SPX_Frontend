@@ -78,7 +78,7 @@ Mobile work is on hold. Section ideas came from Bloomberg's categories; the user
 
 - Sections: Markets, Economics, Finance, Industries, Technology, Policy, Opinion, Explainers (public name "Learn"), Video, plus Market data. Later: calendar, newsletter, podcasts, events.
 - Idea behind every page: watch, read, understand. A topic links its video, its article and its explainer.
-- Navigation: News (the six news sections), Market data, Learn, Opinion, Video, search.
+- Navigation: News (the six news sections), Market data, Learn, Opinion, Video, search. Search opens a panel over the current page (below the header, on phones the whole screen under it), also with "/"; only a result leaves the page. The panel's code is loaded when it is first needed.
 - Homepage, top to bottom: stage (featured video chosen in the CMS, muted, looping between a start and end time, with sound and pause; headline and button beside it, never over the YouTube player; three next videos); the board (market figures with time and source); "Today in five" beside the top story; "Follow the money" (six topics, each showing one video, one article, one explainer); "Start here" learning path; voices; video shelf.
 - Stage fallback: newest public video. Reduced motion or data saving: still picture with a play button.
 - Topic page: navy band with its key figures, lead, stories, "New to ...?" explainers, topic videos. Article page: short version, text, words to know, the numbers, where next, then like, share, comments. Market data: tabs, chart, table, source and time always shown. Learn: three levels in order and a word list.
@@ -90,7 +90,7 @@ Mobile work is on hold. Section ideas came from Bloomberg's categories; the user
 - Pictures are https addresses for now, because there is no file storage yet. Without one, the app draws its own topic picture.
 - Only admins manage content. Separate writer and editor logins are undecided.
 
-Routes, public: `/` homepage, `/topic/[slug]`, `/article/[id]`, `/learn`, `/opinion`, `/videos`, `/watch/[id]`, `/market-data`, `/search`, `/login`.
+Routes, public: `/` homepage, `/topic/[slug]`, `/article/[id]`, `/learn`, `/opinion`, `/videos`, `/watch/[id]`, `/market-data`, `/search` (the same search in a page, only for links from outside), `/login`.
 Routes, CMS: `/admin` overview, `/admin/homepage`, `/admin/articles` (news, opinion, explainers), `/admin/articles/new`, `/admin/articles/[id]`, `/admin/videos`, `/admin/videos/new`, `/admin/videos/[id]`, `/admin/market-data`, `/admin/learn` (order and word list), `/admin/topics`, `/admin/writers`, `/admin/moderation`. Old addresses `/admin/new` and `/admin/<video id>` redirect.
 
 Ownership for this stage:
@@ -128,7 +128,7 @@ The homepage part `board` now shows "Markets today": three cards (Currencies, Co
 ```ts
 export type PriceKind = 'currency' | 'commodity' | 'share';
 export interface Price {
-  sourceId: string | null; // null: typed by an admin
+  sourceId: string | null; // null: typed by an admin, only for commodities and shares
   sourceName: string; sourceUrl: string | null;
   value: number;           // currency: buying, in birr for one unit
   selling: number | null;  // currency only
@@ -137,32 +137,34 @@ export interface Price {
 }
 export interface PricedItem { id: string; kind: PriceKind; name: string; code: string; unit: string; decimals: number; price: Price; others: Price[] }
 // moves: how many of all visible items rose, fell or stayed, as rounded to two decimals. Items without a day before are not counted.
-export interface MarketGroup { kind: PriceKind; items: PricedItem[]; total: number; moves: { up: number; down: number; same: number } }
+export interface MarketGroup { kind: PriceKind; items: PricedItem[]; total: number; moves: { up: number; down: number; same: number }; outlets?: HomeOutlet[] }
+export interface HomeOutlet { sourceId: string; name: string; sourceName: string; sourceUrl: string | null; prices: { itemId: string; value: number; selling: number | null; asOf: string; sourceUrl?: string }[] } // sourceUrl null: a bank without a page; prices[].sourceUrl: only when an admin typed a link for that price
 
 export interface PriceSource { id: string; kind: PriceKind; name: string; url: string; enabled: boolean; position: number; lastCheckedAt: string | null; lastSuccessAt: string | null; problem: string | null }
 export interface HeldPrice { id: string; sourceName: string; sourceUrl: string | null; value: number; selling: number | null; asOf: string; previous: number | null; reason: 'first' | 'jump' }
 export interface PriceItemInput { kind: PriceKind; name: string; code: string; unit: string; decimals: number; onHome: boolean; visible: boolean }
-export interface PriceItem extends PriceItemInput { id: string; position: number; current: Price | null; held: HeldPrice[]; problem: string | null }
+export interface PriceItem extends PriceItemInput { id: string; position: number; current: Price | null; held: HeldPrice[]; problem: string | null; latest?: { sourceId: string; value: number; selling: number | null; asOf: string }[] } // latest: only currencies, the newest live price of each bank
 export interface PricesAdmin { automatic: boolean; running: boolean; lastRunAt: string | null; problem: string | null; aiAvailable: boolean; aiReadyAt: string | null; sources: PriceSource[]; items: PriceItem[] }
 ```
 
 | Route | What |
 |---|---|
-| `GET /api/homepage` | also `markets: MarketGroup[]`: items on the homepage, at most 5 a group, `others: []`. `total` counts all visible items with a price. Groups without a price are left out. `board` stays for old pages |
-| `GET /api/prices` | `MarketGroup[]`, every visible item with a price, with `others` (the other outlets) |
+| `GET /api/homepage` | also `markets: MarketGroup[]`: items on the homepage, at most 5 a group, `others: []`. `total` counts all visible items with a price. Groups without a price are left out. `board` stays for old pages. Currencies also have `outlets`: each outlet that is on, `onHome` and has a price of the last 3 days, in order. `[]` when no outlet that is on is `onHome` |
+| `GET /api/search?q=...&scope=all` | `{ groups }` in the order stories, videos, lessons, words, prices, topics, at most 20 results each, `total` counts all, `excerpt` at most 140 characters. Without `scope`: the old list |
+| `GET /api/prices` | `MarketGroup[]`, every visible item with a price, with `others` (the other outlets). Currencies also have `outlets`: like on the homepage, but every outlet that is on, and all visible currencies |
 | `GET /api/prices/:id/history` | `{ asOf, value }[]`, oldest first, from the outlet that is shown |
 | `GET /api/admin/prices` | `PricesAdmin` |
 | `PUT /api/admin/prices` | `{ automatic }` |
 | `POST /api/admin/prices/run` | `{ kind? }`; answers like the newsroom's run, 409 while one is going on |
-| `POST /api/admin/prices/sources`, `PUT`/`DELETE .../sources/:id` | `{ kind, name, url, enabled }` (kind cannot change) |
+| `POST /api/admin/prices/sources`, `PUT`/`DELETE .../sources/:id` | `{ kind, name, url, enabled, onHome?, shortName? }` (kind cannot change; left out on `PUT` = unchanged; `onHome` only for currencies). A currency outlet may have `url: ''`: a bank whose prices are only typed, never read |
 | `PUT /api/admin/prices/sources/order`, `PUT .../items/order` | `{ kind, ids }`, all ids of that kind |
 | `POST /api/admin/prices/items` | `PriceItemInput & { price?: TypedPrice }`; answers `{ id }`. Item and price are saved together or not at all. Refused (`invalid`) when an item of the kind has the same code, or without a code the same name (case and spaces ignored) |
 | `PUT`/`DELETE /api/admin/prices/items/:id` | `PriceItemInput` |
-| `POST /api/admin/prices/items/:id/value` | `TypedPrice`: `{ value, selling?, asOf, sourceName, sourceUrl? }`, typed by an admin, live at once |
+| `POST /api/admin/prices/items/:id/value` | `TypedPrice`: `{ value, selling?, asOf, sourceName?, sourceId?, sourceUrl? }`, typed by an admin, live at once. Currencies belong to a bank: `sourceId`, or `sourceName` as the name or short name of one (capitals ignored); an unknown name makes a new bank without a page, on the homepage. Commodities and shares: `sourceName` is needed and `sourceId` is refused |
 | `POST /api/admin/prices/approve`, `.../reject` | `{ ids }` of held prices |
 
 Rules:
-- **What is shown:** the first enabled outlet in order whose live price is at most 3 days old, else the newest live price. A typed price wins when its day is the same or later.
+- **What is shown:** the first enabled outlet in order whose live price is at most 3 days old, else the newest live price. For commodities and shares a typed price wins when its day is the same or later. For currencies it is its bank's price of that day: it replaces a reading of that day, and only a newer day replaces it.
 - **Reading:** same web rules as the newsroom (https only, no private addresses, robots.txt, size and time limits). Tables are read without AI first: the row with the code or name and its numbers. AI is used only for what that did not find, at most one request per outlet and round, because 20 free requests a day are shared with the news drafts. A page without a table may give each currency a card (XXX/ETB, cash or transfer, buying / selling, effective date); these are read without AI by the same rules. A commodity price may stand right under its label with the full unit ("24 Karat (ETB per gram)", then the number); the page's title or main heading may complete the item's name ("Gold 24 Karat"). The AI is not asked when no price can stand behind an item's name.
 - **Trust:** a number from the AI counts only if it stands in the page's text, near the item's name. Nothing is guessed: not found means "Not found in any outlet" and the last price stays with its date.
 - **Held for a person:** the first price of an item from an outlet, and a jump of more than 10% (currency) or 15% (commodity, share). Everything else goes live by itself. This holds for prices only: news drafts still always need a person.
@@ -171,6 +173,8 @@ Rules:
 - **Details:** cash rates come first, transaction rates only for a currency without a cash rate. A page dated more than 10 days ago, in the future or unclearly is not used; a page without a date counts as today. "First" applies again when an outlet's address or an item's code or unit changes. A rejected number is not offered again until the outlet gives another. Deleting an outlet deletes its prices, switching it off keeps them. Switching automatic off ends an automatic round, not one an admin started. If no outlet could be read, the automatic round tries again after an hour.
 - **Answers:** `PUT /api/admin/prices` and `POST .../run` return `PricesAdmin`, a new item `{ id }`, all other changes an empty 204. A sixth homepage item of a kind is refused with a message. An item's kind cannot change.
 - **By hand:** "Add a price by hand" at the top of `/admin/prices` puts a currency, commodity or share on the site with its price in one step (`POST .../items` with `price`). What the server would refuse as a double is recognised while typing, and the form then publishes the price to the item in the list (`POST .../items/:id/value`). "Type a price" on a row does the same for that row. Both ask for the day only, in Ethiopia, and ask again before a jump that would hold an outlet's price. "Add for outlets to fill" adds an item without a price.
+- **Currency prices by hand (website):** the forms ask for a bank instead of a source, or the name of another one, and send `sourceId` when the bank is in the list. The last price and the question about a large step are about that bank only (`items[].latest`). A bank without an address shows "Prices by hand". Without `latest` (old server) the forms ask for a source as before.
+- **Banks:** the Currencies card on the homepage has one tab for each entry of the group's `outlets`, without a limit; the page's HTML holds all of them. One entry: no tabs. None, or an old server: the card shows `items` as before. The homepage shows for each bank only the currencies ticked for it; `/market-data` has the same tabs with every bank and all its currencies (`?bank=<sourceId>`, `?price=<item id>`), and lists currencies without a fresh price under "Older prices". The chart there belongs to the outlet that the history route uses and is named after it. The sentence above the cards uses the first bank that has the dollar. In the CMS every currency outlet has the tick "On the homepage" and a short name for visitors.
 - **Website:** without `markets` (old server) or with no groups, the old board is shown. The Ankuaru dollar feed stays until the user's new exchange rate service is connected, then it goes.
 
 ### Videos

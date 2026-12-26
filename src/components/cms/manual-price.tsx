@@ -13,14 +13,16 @@ import type { PriceItem, PriceKind } from '@/lib/types';
 import { Saved, Toggle } from './bits';
 import { Panel, PanelGroup } from './panel';
 import { checkItem, HOME_IS_FULL, newItem, PriceItemFields, type ItemErrors } from './price-item-fields';
-import { MOST_ON_HOME, ofKind, sameItem } from './price-rules';
+import { bankName, banksFor, MOST_ON_HOME, ofKind, sameItem } from './price-rules';
 import type { PricePartProps } from './price-types';
 import {
+  bankOf,
   checkTyped,
-  dayInEthiopia,
   doubtAbout,
+  lastOf,
   lastPrice,
   newTyped,
+  published,
   TypedPriceFields,
   type TypedErrors,
   type TypedForm,
@@ -41,16 +43,6 @@ const decimalsOf = (texts: string[]) => Math.min(6, Math.max(2, ...texts.map((te
 
 const namedItem = (item: PriceItem) => [item.name, itemNote(item) && `(${itemNote(item)})`].filter(Boolean).join(' ');
 
-/** Says when visitors do not see what was just published. */
-function published(item: PriceItem | null, name: string, date: string): string {
-  if (!item) return `${name} is published.`;
-  if (!item.visible) return `The price is saved. ${item.name} is hidden from visitors.`;
-  if (item.current && dayInEthiopia(Date.parse(item.current.asOf)) > date) {
-    return `The price is saved. Visitors still see the newer one: ${lastPrice(item.current, item.decimals)}.`;
-  }
-  return `The price of ${item.name} is published.`;
-}
-
 /** One form that puts a currency, commodity or share on the site with its price, whether it is in the list already or not. */
 export function ManualPrice({ kind: tab, data, work, refresh, onPublished }: PricePartProps & { onPublished: (kind: PriceKind) => void }) {
   /** Follows the open tab until something is typed or chosen. */
@@ -70,7 +62,9 @@ export function ManualPrice({ kind: tab, data, work, refresh, onPublished }: Pri
   const items = ofKind(data.items, kind);
   const code = kind === 'commodity' ? '' : form.code;
   const same = sameItem(items, form.name, code);
-  const doubt = asked && same ? doubtAbout(same, form.value) : null;
+  const banks = banksFor(kind, data);
+  const last = lastOf(same, form, banks);
+  const doubt = asked && same ? doubtAbout(same, last, form.value) : null;
 
   function change(part: Partial<Form>) {
     setPicked(kind);
@@ -83,7 +77,7 @@ export function ManualPrice({ kind: tab, data, work, refresh, onPublished }: Pri
 
   async function publish() {
     if (busy) return;
-    const typed = checkTyped(kind, form);
+    const typed = checkTyped(kind, form, banks);
     const { input, errors: wrong } = checkItem({
       ...newItem(kind),
       name: form.name,
@@ -98,13 +92,15 @@ export function ManualPrice({ kind: tab, data, work, refresh, onPublished }: Pri
     setFailed(null);
     setMessage(null);
     if (!typed.price || Object.keys(found).length) return setFailed({ text: 'Correct the fields marked in red.' });
-    if (same && !asked && doubtAbout(same, form.value)) return setAsked(true);
+    if (same && !asked && doubtAbout(same, last, form.value)) return setAsked(true);
 
     const { price } = typed;
     setBusy(true);
     try {
       await work(() => (same ? api.adminTypePrice(same.id, price) : api.adminSavePriceItem(null, { ...input, price })));
-      setMessage(published(same, input.name, form.date));
+      const bank = bankOf(form, banks);
+      const at = banks ? ` at ${bank ? bankName(bank) : form.source.trim()}` : '';
+      setMessage(same ? published(same, form, banks, last) : `${input.name}${at} is published.`);
       setForm(empty());
       setErrors({});
       setAsked(false);
@@ -138,12 +134,12 @@ export function ManualPrice({ kind: tab, data, work, refresh, onPublished }: Pri
             {same && (
               <Notice announce={false}>
                 {namedItem(same)} is already in the list. Publish adds this price to it.
-                {same.current ? ` Last price: ${lastPrice(same.current, same.decimals)}.` : ''}
+                {last ? ` Last price: ${lastPrice(last, same.decimals)}.` : ''}
                 {same.visible ? '' : ' It is hidden from visitors.'}
               </Notice>
             )}
           </View>
-          <TypedPriceFields kind={kind} unit={same?.unit ?? (kind === 'commodity' ? form.unit : 'birr')} form={form} errors={errors} onChange={change} />
+          <TypedPriceFields kind={kind} unit={same?.unit ?? (kind === 'commodity' ? form.unit : 'birr')} form={form} banks={banks} errors={errors} onChange={change} />
           {!same && <Toggle label="Show on the homepage" value={form.onHome} disabled={busy} onChange={(onHome) => change({ onHome })} />}
           {errors.onHome && !same && <Notice tone="error">{errors.onHome}</Notice>}
           {doubt && <Notice>{doubt}</Notice>}

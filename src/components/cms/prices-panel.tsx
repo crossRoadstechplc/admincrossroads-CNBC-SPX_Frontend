@@ -31,7 +31,7 @@ export function PricesPanel({ kind, data, work, refresh }: PricePartProps) {
   const aiReady = formatNotBefore(aiReadyAt, now);
   // Said in the notice about the limit instead.
   const wrong = aiReady && problem?.includes('429') ? null : problem;
-  const canRead = ofKind(data.sources, kind).some((source) => source.enabled);
+  const canRead = ofKind(data.sources, kind).some((source) => source.enabled && source.url);
   const on = wanted ?? automatic;
   const held = data.items.reduce((sum, item) => sum + item.held.length, 0);
 

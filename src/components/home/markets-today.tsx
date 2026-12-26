@@ -3,27 +3,28 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Colors, Fonts, Layout, Radius, Spacing } from '@/constants/theme';
-import { formatDate } from '@/hooks/format';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import type { MarketGroup, PriceKind } from '@/lib/types';
 
-import { Change } from '../figures';
-import { columnWidth, groupNote, groupSource, inOrder, itemNote, PRICE_GROUPS, priceTexts } from '../price-parts';
+import { bankKey, banksOf, BankTabs, type Banks } from '../bank-tabs';
+import { groupNote, groupSource, inOrder, PRICE_GROUPS } from '../price-parts';
 import { Band } from '../screen';
 import { LinkButton } from '../ui/button';
 import { HoverLink } from '../ui/hover-link';
 import { SectionTitle } from '../ui/section-title';
 import { AppText } from '../ui/text';
+import { BankPanes } from './bank-panes';
 import { marketWords } from './market-words';
+import { PriceTable } from './price-table';
 
 /** Below this width of the section there is room for one card only. */
 const ONE_CARD = 860;
 
-function linkOf(group: MarketGroup): { label: string; href: Href } {
+function linkOf(group: MarketGroup, bank?: Banks[number]): { label: string; href: Href } {
   const { kind, total, items } = group;
   const place = (params: object): Href => ({ pathname: '/market-data', params: { prices: kind, ...params } });
-  // Opens the first currency, because that is where the banks are.
-  if (kind === 'currency') return { label: 'Compare banks', href: place({ price: items[0].id }) };
+  // Without tabs there, the banks are in the first currency.
+  if (kind === 'currency') return { label: 'Compare all banks', href: place(bank ? { bank: bankKey(bank) } : { price: items[0].id }) };
   if (kind === 'commodity') return { label: 'All commodities', href: place({}) };
   return { label: total > 1 ? `All ${total} companies` : 'More about this company', href: place({}) };
 }
@@ -88,13 +89,11 @@ function Part({ label, chosen, onPress }: { label: string; chosen: boolean; onPr
 
 function Card({ group, headed, wide, look }: { group: MarketGroup; headed: boolean; wide: boolean; look: object }) {
   const { kind, items } = group;
-  const { title, item: itemTitle, columns } = PRICE_GROUPS[kind];
-  const source = groupSource(items);
-  const link = linkOf(group);
-  const rows = items.map((item) => ({ item, texts: priceTexts(item, item.price), day: formatDate(item.price.asOf) }));
-  const widths = [0, 1].map((n) => ({
-    width: Math.max(columnWidth(rows.map(({ texts }) => texts[n]), n === 1 && kind !== 'currency' ? 22 : 0), 58),
-  }));
+  const { title } = PRICE_GROUPS[kind];
+  const banks = kind === 'currency' ? banksOf(group) : [];
+  const [bank, setBank] = useState(0);
+  const chosen = bank < banks.length ? bank : 0;
+  const link = linkOf(group, banks[chosen]);
   return (
     <View role="region" aria-label={title} style={[styles.card, look]}>
       {headed && (
@@ -104,55 +103,23 @@ function Card({ group, headed, wide, look }: { group: MarketGroup; headed: boole
           </AppText>
         </View>
       )}
+      {banks.length > 1 && <BankTabs banks={banks} chosen={chosen} onChoose={setBank} />}
       <View style={[styles.body, !wide && styles.bodySmall]}>
         {groupNote(group) ? (
           <AppText variant="small" style={styles.note}>
             {groupNote(group)}
           </AppText>
         ) : null}
-        <View role="table" aria-label={title} style={styles.table}>
-          <View role="row" style={[styles.row, styles.rowHead]}>
-            <AppText role={'columnheader' as 'cell'} variant="small" style={[styles.name, styles.note]}>
-              {itemTitle}
+        {banks.length > 0 ? (
+          <BankPanes banks={banks} chosen={chosen} />
+        ) : (
+          <>
+            <PriceTable kind={kind} label={title} items={items} />
+            <AppText variant="small" style={styles.note}>
+              {groupSource(items).text}
             </AppText>
-            {columns.map((column, n) => (
-              <AppText key={column} role={'columnheader' as 'cell'} variant="small" style={[styles.number, styles.note, widths[n]]}>
-                {column}
-              </AppText>
-            ))}
-          </View>
-          {rows.map(({ item, texts, day }) => {
-            // One day stands under the table. A price from another day says so itself.
-            const note = [itemNote(item), day !== source.day && day].filter(Boolean).join(' · ');
-            return (
-              <View key={item.id} role="row" style={styles.row}>
-                <View role="cell" style={styles.name}>
-                  <AppText variant="label" style={styles.big}>
-                    {item.name}
-                  </AppText>
-                  {note ? (
-                    <AppText variant="small" style={styles.note}>
-                      {note}
-                    </AppText>
-                  ) : null}
-                </View>
-                <AppText role="cell" variant="label" style={[styles.number, styles.big, widths[0]]}>
-                  {texts[0]}
-                </AppText>
-                <View role="cell" style={[styles.second, widths[1]]}>
-                  {kind !== 'currency' && item.price.changePercent !== null ? (
-                    <Change percent={item.price.changePercent} />
-                  ) : (
-                    <AppText style={[styles.number, styles.big]}>{texts[1]}</AppText>
-                  )}
-                </View>
-              </View>
-            );
-          })}
-        </View>
-        <AppText variant="small" style={styles.note}>
-          {source.text}
-        </AppText>
+          </>
+        )}
         <HoverLink
           href={link.href}
           look={styles.link}
@@ -184,12 +151,6 @@ const styles = StyleSheet.create({
   body: { flexGrow: 1, paddingTop: 12, paddingHorizontal: 18, paddingBottom: 8 },
   bodySmall: { paddingHorizontal: 14 },
   note: { fontSize: 13, lineHeight: 18 },
-  table: { marginTop: 6, marginBottom: 12 },
-  row: { flexDirection: 'row', gap: 12, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: Colors.border },
-  rowHead: { borderBottomColor: Colors.inputBorder },
-  name: { flex: 1, minWidth: 0 },
-  number: { textAlign: 'right', fontVariant: ['tabular-nums'] },
-  second: { alignItems: 'flex-end' },
   big: { fontSize: 15, lineHeight: 22 },
   link: { marginTop: 'auto', alignSelf: 'flex-start', minHeight: Layout.touch, justifyContent: 'center' },
   underlined: { textDecorationLine: 'underline', fontFamily: Fonts.semibold },
