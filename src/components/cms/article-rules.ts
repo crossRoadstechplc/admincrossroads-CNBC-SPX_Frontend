@@ -17,10 +17,10 @@ export const SEO_TITLE = 70;
 export const SEO_DESCRIPTION = 170;
 
 /** Which optional parts suit each kind. The rest stays out of the way. */
-export const USES: Record<ArticleKind, { level: boolean; extras: boolean; about: string }> = {
-  news: { level: false, extras: true, about: 'What happened, and why it matters.' },
-  opinion: { level: false, extras: false, about: 'One person’s view. Shown under Opinion and in Voices.' },
-  explainer: { level: true, extras: true, about: 'Explains one idea from the start. Shown under Learn.' },
+export const USES: Record<ArticleKind, { level: boolean; extras: boolean }> = {
+  news: { level: false, extras: true },
+  opinion: { level: false, extras: false },
+  explainer: { level: true, extras: true },
 };
 
 export function toForm(article: Article | null, kind: ArticleKind = 'news'): ArticleForm {
@@ -39,7 +39,6 @@ export function toForm(article: Article | null, kind: ArticleKind = 'news'): Art
     videoId: article?.video?.id ?? null,
     termIds: article?.terms.map((t) => t.id) ?? [],
     figureIds: article?.figures.map((f) => f.id) ?? [],
-    isSample: article?.isSample ?? false,
     // The last three are missing on an older server.
     sources: article?.sources?.map(({ name, url }) => ({ name, url: url ?? '' })) ?? [],
     seoTitle: article?.seoTitle ?? '',
@@ -95,7 +94,7 @@ export function problems(form: ArticleForm, visibility: Visibility): Partial<Rec
   if (!form.body.trim()) found.body = 'Write the text.';
   if (form.kind !== 'opinion' && !form.topic) found.topic = 'Choose a topic.';
   if (form.kind === 'explainer' && !form.level) found.level = 'Choose a level.';
-  if (form.kind === 'news' && !form.isSample && !found.sources && !toSources(form).length) {
+  if (form.kind === 'news' && !found.sources && !toSources(form).length) {
     found.sources = 'News needs at least one source before visitors can read it. Add where the story comes from.';
   }
   return found;

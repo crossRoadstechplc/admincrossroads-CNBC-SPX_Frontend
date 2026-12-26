@@ -33,7 +33,6 @@ export default function TermsScreen() {
           Everything on {APP_NAME} is for information only. It is not financial, investment, tax or legal advice. Prices and rates
           can be late or wrong. Check with your bank or a licensed adviser before you decide anything.
         </P>
-        <P>Some content is marked as a sample. It is invented for testing, so do not rely on it.</P>
       </Section>
 
       <Section title="Your account">

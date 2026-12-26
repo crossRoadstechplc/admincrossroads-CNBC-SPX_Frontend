@@ -28,16 +28,18 @@ export function SearchEngineFields({
     <PanelGroup>
       <Panel name="article-search-engines" title="Search engines" status={own ? 'Own title or description' : 'Uses the title and the summary'}>
         <Field
-          label="Search title"
-          hint={`Optional. Left empty, the title is used. ${form.seoTitle.length} of ${SEO_TITLE} characters.`}
+          label="Search title (optional)"
+          placeholder={form.title}
+          hint={`${form.seoTitle.length} of ${SEO_TITLE} characters.`}
           value={form.seoTitle}
           maxLength={SEO_TITLE}
           editable={!disabled}
           onChangeText={(seoTitle) => onChange({ seoTitle })}
         />
         <Field
-          label="Search description"
-          hint={`Optional. Left empty, the summary is used. ${form.seoDescription.length} of ${SEO_DESCRIPTION} characters.`}
+          label="Search description (optional)"
+          placeholder={form.summary}
+          hint={`${form.seoDescription.length} of ${SEO_DESCRIPTION} characters.`}
           value={form.seoDescription}
           maxLength={SEO_DESCRIPTION}
           lines={3}
@@ -45,7 +47,7 @@ export function SearchEngineFields({
           onChangeText={(seoDescription) => onChange({ seoDescription })}
         />
         <View role="group" aria-label="Example of a search result" style={styles.example}>
-          <AppText variant="meta">About how it looks in search results</AppText>
+          <AppText variant="meta">Example</AppText>
           <AppText variant="meta" color={Colors.text} numberOfLines={1}>
             {address}
             {slugOf(form.title) || '…'}

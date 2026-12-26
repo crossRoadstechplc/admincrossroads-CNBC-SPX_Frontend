@@ -98,7 +98,7 @@ export function PricesPanel({ kind, data, work, refresh }: PricePartProps) {
         <View style={styles.switch}>
           <Toggle
             label="Read prices automatically"
-            hint={wanted === null ? 'Once a day after 9:00 in Addis Ababa, shares after 17:00' : wanted ? 'Switching on' : 'Switching off'}
+            hint={wanted === null ? 'Daily after 9:00, shares after 17:00, Addis Ababa time' : wanted ? 'Switching on' : 'Switching off'}
             value={on}
             onChange={(next) => void turn(next)}
           />
@@ -111,20 +111,16 @@ export function PricesPanel({ kind, data, work, refresh }: PricePartProps) {
           onPress={() => void run()}
         />
       </View>
-      {!canRead && <AppText variant="small">To get prices here, first add an outlet below or switch one on.</AppText>}
+      {!canRead && <AppText variant="small">Add an outlet below or switch one on first.</AppText>}
       <AppText variant="small">Last read: {lastRunAt ? formatDateTime(lastRunAt) : 'Never'}</AppText>
       {!aiAvailable ? (
-        <AppText variant="small">The server has no AI key, so only outlets with a plain table of prices can be read.</AppText>
+        <AppText variant="small">The server has no AI key, so only pages with a plain table can be read.</AppText>
       ) : aiReady ? (
         <Notice>
           The AI’s free requests, which the news drafts use too, are used up for now. They are available again after {aiReady.time}{' '}
-          {aiReady.day}, Addis Ababa time. Outlets with a plain table can still be read.
+          {aiReady.day}, Addis Ababa time.
         </Notice>
-      ) : (
-        <AppText variant="small">
-          The AI helps only where a page has no plain table. Its free requests are shared with the news drafts. They are available now.
-        </AppText>
-      )}
+      ) : null}
       {failed ? <Notice tone="error">{failed}</Notice> : wrong && !running && <Notice tone="error">{wrong}</Notice>}
       <Saved>{running ? 'Reading the outlets. This can take a few minutes, and you may leave this page.' : done}</Saved>
     </View>

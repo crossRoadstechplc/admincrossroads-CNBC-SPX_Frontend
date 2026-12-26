@@ -38,8 +38,8 @@ export function PictureFields({
     <View style={styles.columns}>
       <View style={styles.fields}>
         <Field
-          label="Picture address"
-          hint="Optional. Starts with https://. Use only pictures you have the right to show."
+          label="Picture address (optional)"
+          hint="Starts with https://. Only pictures you have the right to show."
           value={value.imageUrl}
           onChangeText={(imageUrl) => onChange({ imageUrl })}
           error={error ?? (broken ? 'No picture was found at this address.' : null)}
@@ -52,7 +52,6 @@ export function PictureFields({
           <>
             <Field
               label="Picture description"
-              hint="Says what the picture shows, for people who cannot see it."
               value={value.imageAlt}
               onChangeText={(imageAlt) => onChange({ imageAlt })}
               maxLength={300}
@@ -60,7 +59,7 @@ export function PictureFields({
             />
             <Field
               label="Picture credit"
-              hint="The photographer or agency."
+              hint="Photographer or agency"
               value={value.imageCredit}
               onChangeText={(imageCredit) => onChange({ imageCredit })}
               maxLength={200}
@@ -76,7 +75,7 @@ export function PictureFields({
           <TopicArt topic={topic} />
         )}
         <AppText variant="meta">
-          {usable && !broken ? 'Preview' : 'Without a picture, the linked video’s picture or this drawing is shown.'}
+          {usable && !broken ? 'Preview' : 'Shown without a picture'}
         </AppText>
       </View>
     </View>

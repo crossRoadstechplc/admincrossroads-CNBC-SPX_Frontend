@@ -10,7 +10,7 @@ import { useTopicChoices } from '@/components/cms/use-topic-choices';
 import { WordList } from '@/components/cms/word-list';
 import { LinkButton } from '@/components/ui/button';
 import { Choice } from '@/components/ui/choice';
-import { StateBlock } from '@/components/ui/notice';
+import { Notice, StateBlock } from '@/components/ui/notice';
 import { APP_NAME } from '@/constants/theme';
 import { api } from '@/lib/api';
 
@@ -37,7 +37,6 @@ export default function LearnScreen() {
   return (
     <CmsPage
       title="Learn"
-      intro="The learning path and the word list."
       action={<LinkButton href={{ pathname: '/admin/articles/new', params: { kind: 'explainer' } }} label="Write an explainer" compact />}>
       <Choice label="Part of Learn" options={TABS} value={tab} onChange={setTab} />
       {tab === 'order' ? <Order /> : <WordList />}
@@ -64,10 +63,7 @@ function Order() {
         />
       ))}
       {unplaced > 0 && (
-        <StateBlock
-          title={unplaced === 1 ? 'One explainer has no level yet' : `${unplaced} explainers have no level yet`}
-          message="They are private. Choose a level in the article to place them."
-        />
+        <Notice>{unplaced === 1 ? 'One private explainer has no level yet.' : `${unplaced} private explainers have no level yet.`}</Notice>
       )}
     </>
   );

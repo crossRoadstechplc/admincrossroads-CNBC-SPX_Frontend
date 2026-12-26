@@ -48,11 +48,12 @@ export function PriceSources({ kind, data, work, send, setData, refresh }: Price
   return (
     <Section
       title="Outlets"
-      intro={`Websites where ${many} are read. Visitors see the price of the first one that is on and has a price of the past three days. Some websites ask for permission first. Switch those on only when you have it.`}
       action={<Button label="Add an outlet" variant="secondary" compact aria-label={`Add an outlet for ${many}`} onPress={() => setEditing('new')} />}>
       {order.error && <Notice tone="error">The order could not be saved. {order.error}</Notice>}
       <Saved>{message ?? (order.saving ? 'Saving the order.' : order.saved ? 'Order saved.' : null)}</Saved>
-      {!sources.length && <AppText variant="small">No outlets yet. Until there is one, prices are typed by hand.</AppText>}
+      <AppText variant="small">
+        {sources.length > 1 ? 'Visitors see the price of the first one. ' : sources.length ? '' : 'No outlets yet. '}Some websites ask for permission first.
+      </AppText>
       <View>
         {sources.map((source, index) => (
           <Row
@@ -196,7 +197,6 @@ function SourceForm({
       }}>
       <Field
         label="Name"
-        hint="Shown to visitors as the source."
         value={form.name}
         maxLength={100}
         error={tried ? nameError : null}
@@ -204,7 +204,7 @@ function SourceForm({
       />
       <Field
         label="Address"
-        hint={`The page with the prices on it, not only the website.${source ? ' After a change of address, the first prices wait for you to check.' : ''}`}
+        hint={`The page with the prices.${source ? ' After a change, the first prices wait for your check.' : ''}`}
         placeholder="https://"
         value={form.url}
         maxLength={1000}
@@ -214,7 +214,7 @@ function SourceForm({
         autoCorrect={false}
         onChangeText={(text) => setForm({ ...form, url: text })}
       />
-      <Toggle label="Read this outlet" hint="Off keeps it in the list without reading it." value={form.enabled} onChange={(enabled) => setForm({ ...form, enabled })} />
+      <Toggle label="Read this outlet" value={form.enabled} onChange={(enabled) => setForm({ ...form, enabled })} />
     </FormDialog>
   );
 }

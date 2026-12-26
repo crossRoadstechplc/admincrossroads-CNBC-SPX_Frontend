@@ -10,11 +10,13 @@ export function WhenFields({ date, time, onChange, error }: WhenProps) {
   return (
     <View style={styles.row}>
       <View style={styles.part}>
-        <Field label="Date" placeholder="2026-12-31" value={date} onChangeText={(next) => onChange(next, time)} error={error} />
+        <Field label="Date" placeholder="2026-12-31" value={date} onChangeText={(next) => onChange(next, time ?? '')} error={error} />
       </View>
-      <View style={styles.part}>
-        <Field label="Time" placeholder="17:00" value={time} onChangeText={(next) => onChange(date, next)} />
-      </View>
+      {time !== undefined && (
+        <View style={styles.part}>
+          <Field label="Time" placeholder="17:00" value={time} onChangeText={(next) => onChange(date, next)} />
+        </View>
+      )}
     </View>
   );
 }

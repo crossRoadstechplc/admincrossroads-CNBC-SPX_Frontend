@@ -2,7 +2,7 @@ import type { Metadata } from 'expo-router/server';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Column, Columns, ItemTags } from '@/components/cms/bits';
+import { Column, Columns } from '@/components/cms/bits';
 import { ChosenRow } from '@/components/cms/chosen-list';
 import { DeleteDialog } from '@/components/cms/delete-dialog';
 import { matches } from '@/components/cms/formats';
@@ -64,7 +64,6 @@ export default function ArticlesScreen() {
   return (
     <CmsPage
       title="Articles"
-      intro="News, opinion and explainers."
       action={<LinkButton href={{ pathname: '/admin/articles/new', params: kind ? { kind } : {} }} label="Write an article" compact />}>
       <Columns>
         <Column wide>
@@ -92,7 +91,7 @@ export default function ArticlesScreen() {
       {status === 'ready' && shown.length === 0 && (
         <StateBlock
           title={filtered ? 'No articles match' : 'No articles yet'}
-          message={filtered ? 'Try fewer filters or other words.' : 'Write one to get started.'}
+          message={filtered ? 'Try fewer filters or other words.' : undefined}
         />
       )}
       {status === 'ready' && shown.length > 0 && (
@@ -168,7 +167,6 @@ function Row({
       title={article.title}
       note={about.join(' · ')}
       picture={<Picture imageUrl={article.imageUrl} youtubeId={article.youtubeId} topic={article.topic} />}
-      tags={<ItemTags isSample={article.isSample} />}
       actions={
         <View style={styles.actions}>
           <VisibilitySwitch

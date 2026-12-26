@@ -220,20 +220,13 @@ export function NewsroomPanel({ onFinished }: { onFinished: () => void }) {
           </View>
         )}
         {error && <Notice tone="error">The state could not be loaded. {error}</Notice>}
-        {data && (
-          <AppText variant="small">
-            {data.available
-              ? 'Stories from the outlets become article drafts, which wait under To review. Nothing is published without you.'
-              : 'The server has no AI key yet, so no drafts can be written. You can already add and change the outlets below.'}
-          </AppText>
-        )}
+        {data && !data.available && <AppText variant="small">The server has no AI key yet, so no drafts can be written.</AppText>}
         {data?.available && (
           <>
             <View role="group" aria-label="Automatic" style={styles.part}>
               <AppText variant="headlineSmall" level={3}>
                 Automatic
               </AppText>
-              <AppText variant="small">Automatic fetching looks at the past 24 hours, for stories about business and Ethiopia.</AppText>
               <Toggle
                 label="Write drafts automatically"
                 hint={switching ? (on ? 'Switching on' : 'Switching off') : on ? 'On' : 'Off'}
@@ -248,7 +241,6 @@ export function NewsroomPanel({ onFinished }: { onFinished: () => void }) {
                   onChange={(limit) => void change({ dailyLimit: Number(limit) })}
                 />
               </View>
-              <AppText variant="small">The daily limit also counts drafts fetched by hand.</AppText>
             </View>
             <View role="group" aria-label="Fetch by hand" style={styles.part}>
               <AppText variant="headlineSmall" level={3}>
@@ -274,9 +266,7 @@ export function NewsroomPanel({ onFinished }: { onFinished: () => void }) {
                   The AI has no requests left for now. Fetch again after {aiReady.time} {aiReady.day}, Addis Ababa time. Waiting stories are kept.
                 </Notice>
               ) : bestTime ? (
-                <AppText variant="small">
-                  <AppText variant="label">Best time to fetch: just after {bestTime}, Addis Ababa time.</AppText> The AI’s daily requests start again then.
-                </AppText>
+                <AppText variant="label">Best time to fetch: just after {bestTime}, Addis Ababa time.</AppText>
               ) : null}
               <View style={styles.link}>
                 <Button

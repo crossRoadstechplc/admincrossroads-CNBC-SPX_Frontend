@@ -6,19 +6,15 @@ import { useBreakpoint } from '@/hooks/use-breakpoint';
 import type { Term } from '@/lib/types';
 
 import { Field } from './ui/field';
-import { SampleTag } from './ui/sample-tag';
 import { AppText } from './ui/text';
 
 /** One word and what it means. */
 export function TermItem({ term, color }: { term: Term; color?: string }) {
   return (
     <View style={styles.term}>
-      <View style={styles.word}>
-        <AppText variant="headlineSmall" color={color} style={styles.shrink}>
-          {term.term}
-        </AppText>
-        {term.isSample && <SampleTag />}
-      </View>
+      <AppText variant="headlineSmall" color={color}>
+        {term.term}
+      </AppText>
       <AppText variant="small" color={Colors.text}>
         {term.meaning}
       </AppText>
@@ -81,6 +77,4 @@ const styles = StyleSheet.create({
   wordsDesktop: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing.xl },
   half: { width: '47%' },
   term: { gap: 2 },
-  word: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.sm },
-  shrink: { flexShrink: 1 },
 });

@@ -44,7 +44,7 @@ export function PreviewFrame({
               {title}
             </AppText>
             <AppText variant="small" color={Colors.primary}>
-              Visitors do not see this yet. Links and buttons are switched off here.
+              Visitors do not see this yet.
             </AppText>
           </View>
           <View style={styles.buttons}>

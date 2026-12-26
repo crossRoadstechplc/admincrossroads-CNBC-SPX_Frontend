@@ -178,12 +178,9 @@ export function YouTubeConnectionPanel() {
                   </AppText>
                   <Button label={SEND_LINK_LABEL} variant="secondary" compact onPress={() => void send(invite.url)} />
                 </View>
+                <AppText variant="small">Send it privately to the channel’s owner. It works once.</AppText>
               </>
             )}
-            <AppText variant="small">
-              Send the link privately to the channel’s owner, who opens it and approves on Google’s page. It works once, and
-              a new link cancels the old one.
-            </AppText>
           </View>
         )}
         <View aria-live="polite">

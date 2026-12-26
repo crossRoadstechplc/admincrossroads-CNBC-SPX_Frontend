@@ -8,8 +8,6 @@ export type TopicSlug = 'economics' | 'policy' | 'finance' | 'markets' | 'indust
 export interface Content {
   id: string;
   topic: TopicSlug | null;
-  /** Temporary content. Always shown with a "Sample" label. */
-  isSample: boolean;
   title: string;
   caption: string;
   synopsis: string;
@@ -30,7 +28,6 @@ export interface Content {
 
 export interface ContentInput {
   topic?: TopicSlug | null;
-  isSample?: boolean;
   title: string;
   caption: string;
   synopsis: string;
@@ -126,7 +123,6 @@ export interface Writer {
   bio: string;
   /** https address, or null for initials. */
   photoUrl: string | null;
-  isSample: boolean;
 }
 
 /** opinion pieces are the "Voices"; explainers make up Learn. */
@@ -149,7 +145,6 @@ export interface ArticleSummary {
   /** YouTube ID of the linked video when that video is public, for its picture. */
   youtubeId: string | null;
   readingMinutes: number;
-  isSample: boolean;
   visibility: Visibility;
   likeCount: number;
   shareCount: number;
@@ -208,7 +203,6 @@ export interface ArticleInput {
   videoId: string | null;
   termIds: string[];
   figureIds: string[];
-  isSample: boolean;
   visibility: Visibility;
 }
 
@@ -216,7 +210,6 @@ export interface Term {
   id: string;
   term: string;
   meaning: string;
-  isSample: boolean;
 }
 
 export type FigureGroup = 'currency' | 'shares' | 'commodities' | 'bonds';
@@ -232,7 +225,6 @@ export interface FigureInput {
   /** Shown on the homepage's board. */
   onBoard: boolean;
   visible: boolean;
-  isSample: boolean;
 }
 
 /** One market figure with its newest value. */
@@ -600,7 +592,7 @@ export interface Api {
   /** Null until the first rates have arrived. */
   getBankRates(): Promise<BankRates | null>;
   search(query: string): Promise<SearchResult[]>;
-  /** Every public page with its own address, without samples. Newest first, at most 5000. */
+  /** Every public page with its own address. Newest first, at most 5000. */
   listSitemap(): Promise<SitemapItem[]>;
   // engagement: everything that writes needs an account and rejects with `unauthorized` without one, except recordShare
   hasLiked(contentId: string): Promise<boolean>;
@@ -694,9 +686,6 @@ export interface Api {
   /** The draft as visitors would see it. */
   adminPreviewHomepage(): Promise<Homepage>;
   adminPublishHomepage(): Promise<void>;
-  adminCountSamples(): Promise<number>;
-  /** Permanently removes everything marked as a sample. */
-  adminDeleteSamples(): Promise<{ deleted: number }>;
 
   /** Every visible item with a price. Empty on a server from before the prices. */
   listPrices(): Promise<MarketGroup[]>;
@@ -711,7 +700,8 @@ export interface Api {
   adminDeletePriceSource(id: string): Promise<void>;
   /** All ids of that kind. */
   adminOrderPriceSources(kind: PriceKind, ids: string[]): Promise<void>;
-  adminSavePriceItem(id: string | null, input: PriceItemInput): Promise<void>;
+  /** A new item may bring its first price. Both are saved, or neither. */
+  adminSavePriceItem(id: string | null, input: PriceItemInput & { price?: TypedPrice }): Promise<void>;
   adminDeletePriceItem(id: string): Promise<void>;
   /** All ids of that kind. */
   adminOrderPriceItems(kind: PriceKind, ids: string[]): Promise<void>;

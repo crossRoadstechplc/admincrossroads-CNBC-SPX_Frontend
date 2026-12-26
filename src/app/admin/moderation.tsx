@@ -28,7 +28,7 @@ export default function ModerationScreen() {
   useReloadOnFocus(reload);
 
   return (
-    <CmsPage title="Reported comments" intro="Comments that readers reported, on videos and articles.">
+    <CmsPage title="Reported comments">
       {status === 'loading' && <StateBlock loading />}
       {status === 'error' && (
         <StateBlock title="Reports could not be loaded" message={error ?? undefined} onRetry={() => void reload()} />

@@ -11,7 +11,7 @@ import { formatAsOf } from '@/hooks/format';
 import { api } from '@/lib/api';
 import type { Figure, FigureInput } from '@/lib/types';
 
-import { Column, Columns, ItemTags, MoveButtons, Saved, Tag, Toggle } from './bits';
+import { Column, Columns, MoveButtons, Saved, Tag, Toggle } from './bits';
 import { DeleteDialog } from './delete-dialog';
 import { FormDialog } from './form-dialog';
 import { moved, showNumber } from './formats';
@@ -28,7 +28,6 @@ const toInput = (f: FigureInput): FigureInput => ({
   position: f.position,
   onBoard: f.onBoard,
   visible: f.visible,
-  isSample: f.isSample,
 });
 const DECIMALS = ['0', '1', '2', '3', '4', '5', '6'].map((value) => ({ value, label: value }));
 
@@ -90,15 +89,12 @@ export function FigureManager({
   return (
     <View style={styles.box}>
       <View style={styles.top}>
-        <AppText variant="small" style={styles.intro}>
-          The order here is the order on the homepage and the Market data page. The automatic dollar rate is always the large
-          first one on the homepage.
-        </AppText>
+        <AppText variant="small">The homepage shows these only while there are no prices.</AppText>
         <Button label="Add a figure" variant="secondary" compact disabled={locked} onPress={() => setEditing('new')} />
       </View>
       {order.error && <Notice tone="error">The order could not be saved. {order.error}</Notice>}
       <Saved>{message ?? (order.saving ? 'Saving the order.' : order.saved ? 'Order saved.' : null)}</Saved>
-      {figures.length === 0 && <StateBlock title="No figures yet" message="Add the first one, such as an exchange rate." />}
+      {figures.length === 0 && <StateBlock title="No figures yet" />}
       <View>
         {figures.map((figure, i) => (
           <View key={figure.id} style={styles.row}>
@@ -114,7 +110,6 @@ export function FigureManager({
                     : `${showNumber(figure.value, figure.decimals)} on ${formatAsOf(figure.asOf, figure.automatic)}`}
                 </AppText>
                 {figure.automatic && <Tag tone="good">Automatic</Tag>}
-                <ItemTags isSample={figure.isSample} />
               </View>
               <View style={styles.toggles}>
                 <Toggle
@@ -193,7 +188,7 @@ function FigureForm({
   const [initial] = useState<FigureInput>(() =>
     figure
       ? toInput(figure)
-      : { name: '', group: 'currency', unit: '', decimals: 2, source: '', position, onBoard: false, visible: true, isSample: false },
+      : { name: '', group: 'currency', unit: '', decimals: 2, source: '', position, onBoard: false, visible: true },
   );
   const [form, setForm] = useState(initial);
   const [tried, setTried] = useState(false);
@@ -219,7 +214,7 @@ function FigureForm({
       />
       {figure?.automatic ? (
         <AppText variant="small">
-          The values arrive automatically from {figure.source}, so the group, unit, decimals and source cannot be changed.
+          From {figure.source}, automatically. Only the name can be changed.
         </AppText>
       ) : (
         <>
@@ -234,7 +229,7 @@ function FigureForm({
           <Field label="Unit" hint="Such as ETB, USD per pound or %" value={form.unit} maxLength={30} onChangeText={(unit) => set({ unit })} />
           <Field
             label="Source"
-            hint="Always shown to visitors, such as National Bank of Ethiopia"
+            hint="Such as National Bank of Ethiopia"
             value={form.source}
             maxLength={100}
             error={tried && !form.source.trim() ? 'Enter where the values come from.' : null}
@@ -244,17 +239,13 @@ function FigureForm({
       )}
       <Toggle label="On the homepage" value={form.onBoard} onChange={(onBoard) => set({ onBoard })} />
       <Toggle label="Shown to visitors" value={form.visible} onChange={(visible) => set({ visible })} />
-      {!figure?.automatic && (
-        <Toggle label="This is a sample" hint="Shows a Sample label to visitors." value={form.isSample} onChange={(isSample) => set({ isSample })} />
-      )}
     </FormDialog>
   );
 }
 
 const styles = StyleSheet.create({
   box: { gap: Spacing.md },
-  top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
-  intro: { flexGrow: 1, flexShrink: 1, flexBasis: 240 },
+  top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   row: { borderBottomWidth: 1, borderBottomColor: Colors.border, paddingVertical: 12, gap: Spacing.sm },
   main: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: Spacing.md, rowGap: Spacing.sm },
   text: { flexGrow: 1, flexShrink: 1, flexBasis: 230, gap: 3 },

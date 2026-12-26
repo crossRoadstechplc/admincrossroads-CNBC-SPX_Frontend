@@ -118,7 +118,7 @@ export function TranscriptFromYouTube({
       : status === 'expired'
         ? 'The YouTube approval has expired, so the transcript cannot be fetched. Save your changes, then make a new approval link under Videos.'
         : status === 'not_connected'
-          ? 'To get transcripts from YouTube, the channel’s owner has to approve it once. Save your changes, then make an approval link under Videos.'
+          ? 'YouTube is not connected. Save your changes before you go there.'
           : null;
   const otherVideo = filled && youtubeId && filled.youtubeId !== youtubeId && hasTranscript(transcript);
 
@@ -134,7 +134,7 @@ export function TranscriptFromYouTube({
           )}
         </>
       ) : !youtubeId ? (
-        <AppText variant="small">Add the YouTube link above to get its transcript.</AppText>
+        <AppText variant="small">Add the YouTube link first to get its transcript.</AppText>
       ) : (
         <View style={styles.row}>
           <Button

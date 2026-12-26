@@ -10,7 +10,6 @@ import type { ArticleSummary, Content, TopicSlug } from '@/lib/types';
 
 import { Picture } from './thumbnail';
 import { HoverLink } from './ui/hover-link';
-import { SampleTag } from './ui/sample-tag';
 import { AppText } from './ui/text';
 import { Views } from './ui/views';
 
@@ -30,7 +29,6 @@ export interface Story {
   text: string | undefined;
   topic: TopicSlug | null;
   picture: { imageUrl: string | null; alt: string; youtubeId: string | null; video: boolean };
-  isSample: boolean;
   /** Such as the date and the reading time. */
   facts: string[];
   /** Not set when there are none, so that a new video does not look ignored. */
@@ -52,7 +50,6 @@ export function videoStory(video: Content): Story {
     text: summary(video, [video.caption, video.synopsis]),
     topic: video.topic,
     picture: { imageUrl: null, alt: '', youtubeId: video.source === 'youtube' ? video.youtubeId : null, video: true },
-    isSample: video.isSample,
     facts: [formatDate(video.publishedAt ?? video.createdAt), ...counts(video)],
     views: video.viewCount || undefined,
   };
@@ -66,7 +63,6 @@ export function articleStory(article: ArticleSummary): Story {
     text: summary(article, [article.summary]),
     topic: article.topic,
     picture: { imageUrl: article.imageUrl, alt: article.imageAlt, youtubeId: article.youtubeId, video: false },
-    isSample: article.isSample,
     facts: [
       article.writer?.name ?? '',
       // A lesson does not go out of date with its day.
@@ -201,7 +197,6 @@ export function Facts({ story, onNavy }: { story: Story; onNavy?: boolean }) {
     .join(' · ');
   return (
     <View style={styles.facts}>
-      {story.isSample && <SampleTag onNavy={onNavy} />}
       <AppText variant="meta" color={onNavy ? Colors.mutedOnPrimary : undefined} style={styles.factsText}>
         {text}
       </AppText>

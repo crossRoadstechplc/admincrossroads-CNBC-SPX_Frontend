@@ -2,7 +2,7 @@ import type { Metadata } from 'expo-router/server';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Column, Columns, ItemTags } from '@/components/cms/bits';
+import { Column, Columns } from '@/components/cms/bits';
 import { DeleteDialog } from '@/components/cms/delete-dialog';
 import { matches } from '@/components/cms/formats';
 import { ListEnd } from '@/components/cms/list-end';
@@ -87,8 +87,7 @@ export default function VideosScreen() {
       {status === 'ready' && without > 0 && (
         <Notice>
           {plural(without, 'video')} {hasMore ? 'in this part of the list ' : ''}
-          {without === 1 ? 'has' : 'have'} no topic yet, so topic pages do not show {without === 1 ? 'it' : 'them'}. Choose
-          the topic in the list: it is saved straight away.
+          {without === 1 ? 'has' : 'have'} no topic yet, so topic pages do not show {without === 1 ? 'it' : 'them'}.
         </Notice>
       )}
       {status === 'loading' && <StateBlock loading />}
@@ -98,7 +97,7 @@ export default function VideosScreen() {
       {status === 'ready' && shown.length === 0 && (
         <StateBlock
           title={narrowed ? 'No videos match' : 'No videos yet'}
-          message={narrowed ? 'Try fewer filters or other words.' : 'Add a video to get started.'}
+          message={narrowed ? 'Try fewer filters or other words.' : undefined}
         />
       )}
       {status === 'ready' && shown.length > 0 && (
@@ -194,7 +193,6 @@ function Row({
             </AppText>
             <Views count={content.viewCount} />
           </View>
-          <ItemTags isSample={content.isSample} />
           {!hasTranscript(content.transcript) && (
             <AppText variant="label" color={Colors.destructiveStrong}>
               Needs transcript

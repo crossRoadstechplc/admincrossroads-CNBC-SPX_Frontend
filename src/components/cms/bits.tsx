@@ -8,7 +8,7 @@ import { useBreakpoint } from '@/hooks/use-breakpoint';
 import type { Visibility } from '@/lib/types';
 
 /** A short word about an item, such as "Private". */
-export function Tag({ tone = 'quiet', children }: { tone?: 'quiet' | 'good' | 'sample' | 'warning'; children: ReactNode }) {
+export function Tag({ tone = 'quiet', children }: { tone?: 'quiet' | 'good' | 'accent' | 'warning'; children: ReactNode }) {
   return (
     <View style={[styles.tag, styles[tone]]}>
       <AppText
@@ -21,13 +21,8 @@ export function Tag({ tone = 'quiet', children }: { tone?: 'quiet' | 'good' | 's
   );
 }
 
-export function ItemTags({ visibility, isSample }: { visibility?: Visibility; isSample?: boolean }) {
-  return (
-    <>
-      {visibility && <Tag tone={visibility === 'public' ? 'good' : 'quiet'}>{visibility === 'public' ? 'Public' : 'Private'}</Tag>}
-      {isSample && <Tag tone="sample">Sample</Tag>}
-    </>
-  );
+export function VisibilityTag({ visibility }: { visibility: Visibility }) {
+  return <Tag tone={visibility === 'public' ? 'good' : 'quiet'}>{visibility === 'public' ? 'Public' : 'Private'}</Tag>;
 }
 
 /** A switch with its meaning beside it. */
@@ -146,7 +141,7 @@ const styles = StyleSheet.create({
   tagText: { fontFamily: Fonts.semibold },
   quiet: { backgroundColor: Colors.background, borderColor: Colors.inputBorder },
   good: { backgroundColor: Colors.primary },
-  sample: { backgroundColor: Colors.accent },
+  accent: { backgroundColor: Colors.accent },
   warning: { backgroundColor: Colors.destructiveSurface, borderColor: Colors.destructiveStrong },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: Layout.touch },
   toggleText: { flexShrink: 1 },

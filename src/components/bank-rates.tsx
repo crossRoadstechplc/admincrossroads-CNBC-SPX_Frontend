@@ -78,7 +78,7 @@ export function BankRates({ data, scrollHere }: { data: Rates; scrollHere: boole
     const others = it.banks.length - 1;
     return (
       <AppText variant="label">
-        {column === 'buying' ? 'Highest' : 'Lowest'}: {formatNumber(it.value, decimals)} ETB, {it.banks[0]}
+        {column === 'buying' ? 'Highest buying' : 'Lowest selling'}: {formatNumber(it.value, decimals)} ETB, {it.banks[0]}
         {others > 0 ? ` and ${others} more` : ''}
       </AppText>
     );
@@ -95,20 +95,12 @@ export function BankRates({ data, scrollHere }: { data: Rates; scrollHere: boole
       {outdated && (
         <Notice announce={false}>These bank rates are from {day}. Ask your bank for today’s rate.</Notice>
       )}
-      <View style={styles.meanings}>
-        <View style={styles.meaning}>
-          <AppText variant="small">
-            <AppText variant="label">Buying</AppText> is what the bank pays you for a dollar.
-          </AppText>
+      {(best.buying || best.selling) && (
+        <View style={styles.bests}>
           {bestLine('buying')}
-        </View>
-        <View style={styles.meaning}>
-          <AppText variant="small">
-            <AppText variant="label">Selling</AppText> is what you pay the bank for a dollar.
-          </AppText>
           {bestLine('selling')}
         </View>
-      </View>
+      )}
       {rates.length >= SEARCH_FROM && (
         <View style={styles.search}>
           <Field label="Find a bank" value={search} onChangeText={setSearch} autoCorrect={false} />
@@ -166,9 +158,6 @@ export function BankRates({ data, scrollHere }: { data: Rates; scrollHere: boole
           )}
         </View>
       </View>
-      {compared && (
-        <AppText variant="meta">The small line under a rate is its change in birr since the bank’s rates before.</AppText>
-      )}
       {!wanted && rates.length > FIRST_ROWS && (
         <View style={styles.more}>
           <Button
@@ -220,8 +209,7 @@ function Heading({
 const styles = StyleSheet.create({
   box: { gap: Spacing.md },
   head: { gap: Spacing.xs },
-  meanings: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing.lg, rowGap: 12 },
-  meaning: { flexGrow: 1, flexShrink: 1, flexBasis: 260, gap: 2 },
+  bests: { flexDirection: 'row', flexWrap: 'wrap', columnGap: Spacing.xl, rowGap: Spacing.xs },
   search: { maxWidth: 320 },
   tableHead: { flexDirection: 'row', gap: Spacing.sm, borderBottomWidth: 2, borderBottomColor: Colors.primary },
   row: {

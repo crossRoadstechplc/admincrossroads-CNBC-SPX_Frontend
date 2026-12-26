@@ -29,12 +29,9 @@ export function StartHere({ levels }: { levels: Homepage['start'] }) {
                   {LEVELS[level].step}
                 </AppText>
               </View>
-              <View style={styles.headText}>
-                <AppText variant="headline" level={3} color={Colors.primary}>
-                  {LEVELS[level].name}
-                </AppText>
-                <AppText variant="small">{LEVELS[level].text}</AppText>
-              </View>
+              <AppText variant="headline" level={3} color={Colors.primary} style={styles.headText}>
+                {LEVELS[level].name}
+              </AppText>
             </View>
             <StoryList>
               {articles.map((article) => {

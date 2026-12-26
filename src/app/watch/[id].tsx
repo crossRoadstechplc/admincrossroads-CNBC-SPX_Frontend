@@ -14,7 +14,7 @@ import { StoryList, StoryRow, summary, videoStory } from '@/components/stories';
 import { TopicLink } from '@/components/topic-link';
 import { Transcript } from '@/components/transcript';
 import { LinkButton } from '@/components/ui/button';
-import { Notice, StateBlock } from '@/components/ui/notice';
+import { StateBlock } from '@/components/ui/notice';
 import { SectionTitle } from '@/components/ui/section-title';
 import { AppText } from '@/components/ui/text';
 import { VideoPlayer } from '@/components/video-player';
@@ -47,11 +47,9 @@ export const generateMetadata: GenerateMetadataFunction = async (_request, param
   if (!content) return hiddenMeta(UNAVAILABLE);
   return pageMeta({
     title: content.title,
-    shareTitle: content.isSample ? `Sample: ${content.title}` : content.title,
     description: videoDescription(content),
     path: watchPath(content),
     image: youtubeImage(content.youtubeId),
-    index: !content.isSample,
     openGraph: { type: 'video.other' },
   });
 };
@@ -111,13 +109,11 @@ function Watch({ id, first }: { id: string; first: Answer<Content | null> | null
       <JsonLd
         data={[
           videoData(content),
-          content.isSample
-            ? null
-            : breadcrumbs([
-                { name: 'Video', path: '/videos' },
-                ...(topic ? [{ name: topic, path: `/topic/${content.topic}` }] : []),
-                { name: content.title, path },
-              ]),
+          breadcrumbs([
+            { name: 'Video', path: '/videos' },
+            ...(topic ? [{ name: topic, path: `/topic/${content.topic}` }] : []),
+            { name: content.title, path },
+          ]),
         ]}
       />
       <View style={[styles.page, desktop && styles.pageDesktop]}>
@@ -129,7 +125,6 @@ function Watch({ id, first }: { id: string; first: Answer<Content | null> | null
             </AppText>
             {caption ? <AppText variant="lead">{caption}</AppText> : null}
             <AppText variant="small">{formatDate(content.publishedAt ?? content.createdAt)}</AppText>
-            {content.isSample && <Notice announce={false}>Sample content. Not real news.</Notice>}
           </View>
           <EngagementBar content={content} path={path} />
           {content.synopsis ? (

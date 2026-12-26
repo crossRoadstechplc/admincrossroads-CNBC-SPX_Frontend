@@ -2,7 +2,7 @@ import type { Metadata } from 'expo-router/server';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { ItemTags, Saved, Tag } from '@/components/cms/bits';
+import { Saved, Tag, VisibilityTag } from '@/components/cms/bits';
 import { ChosenRow } from '@/components/cms/chosen-list';
 import { formatRecent } from '@/components/cms/formats';
 import { KIND_NAMES } from '@/components/cms/labels';
@@ -63,9 +63,7 @@ export default function ReviewScreen() {
   ] as const satisfies readonly { value: Tab; label: string }[];
 
   return (
-    <CmsPage
-      title="To review"
-      intro="Drafts written automatically from other outlets’ stories, and new videos from YouTube. Visitors see nothing of this until you publish it.">
+    <CmsPage title="To review">
       <Saved>{message}</Saved>
       {counts !== null && counts.reports > 0 && (
         <TaskRow
@@ -88,13 +86,7 @@ export default function ReviewScreen() {
         <StateBlock title="The list could not be loaded" message={error ?? undefined} onRetry={() => void reload()} />
       )}
       {status === 'ready' && items.length === 0 && (
-        <StateBlock
-          title={tab === 'article' ? 'No articles wait for review' : tab === 'video' ? 'No videos wait for review' : 'Nothing waits for review'}
-          message={
-            tab === 'video'
-              ? 'New videos appear here when they arrive from YouTube.'
-              : 'New drafts appear here after the news outlets have been read.'
-          }>
+        <StateBlock title={tab === 'article' ? 'No articles wait for review' : tab === 'video' ? 'No videos wait for review' : 'Nothing waits for review'}>
           {tab !== 'video' && <LinkButton href="/admin/outlets" label="News outlets" variant="secondary" />}
         </StateBlock>
       )}
@@ -141,7 +133,6 @@ function ArticleRow({ item: { id, article, notes, waitingSince }, topicName }: {
           <Tag>{KIND_NAMES[article.kind]}</Tag>
           {topicName && <Tag>{topicName}</Tag>}
           {notes.warnings.length > 0 && <Tag tone="warning">{plural(notes.warnings.length, 'warning')}</Tag>}
-          <ItemTags isSample={article.isSample} />
         </>
       }
       actions={
@@ -184,7 +175,7 @@ function VideoRow({ item: { id, video, waitingSince }, onLeft }: { item: Extract
       tags={
         <>
           <Tag>Video</Tag>
-          <ItemTags visibility={video.visibility} isSample={video.isSample} />
+          <VisibilityTag visibility={video.visibility} />
         </>
       }
       actions={

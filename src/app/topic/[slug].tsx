@@ -33,7 +33,9 @@ export const generateMetadata: GenerateMetadataFunction = async (_request, param
   if (!found) return { title: APP_NAME };
   if (!found.data) return hiddenMeta(UNAVAILABLE);
   const { name, intro } = found.data.topic;
-  return pageMeta({ title: name, description: intro, path: `/topic/${found.data.topic.slug}` });
+  // An admin may have written no introduction.
+  const description = intro.trim() || `${name}: news, videos and lessons about business and money in Ethiopia and Africa.`;
+  return pageMeta({ title: name, description, path: `/topic/${found.data.topic.slug}` });
 };
 
 export const loader: LoaderFunction<First<TopicPage | null>> = (request, params) => {
@@ -95,7 +97,7 @@ function Topic({ page }: { page: TopicPage }) {
         </PageIntro>
       }>
       <JsonLd data={[breadcrumbs([{ name: topic.name, path: `/topic/${topic.slug}` }])]} />
-      {empty && <StateBlock title="Nothing here yet" message={`Stories about ${topic.name} will appear here.`} />}
+      {empty && <StateBlock message="No stories yet." />}
       {lead && (
         <Band label="Stories">
           <SectionTitle>Latest</SectionTitle>

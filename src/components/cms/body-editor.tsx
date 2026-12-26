@@ -98,7 +98,7 @@ export function BodyEditor({
           <AppText variant="label">How it will look</AppText>
         </View>
         <ScrollView style={[styles.preview, desktop && styles.previewDesktop]} contentContainerStyle={styles.previewText}>
-          {value.trim() ? <ArticleBody body={value} /> : <AppText variant="small">Your text appears here as you write.</AppText>}
+          {value.trim() !== '' && <ArticleBody body={value} />}
         </ScrollView>
       </View>
       {link && <LinkForm start={link.start} end={link.end} label={link.label} onInsert={apply} onClose={() => setLink(null)} />}

@@ -13,7 +13,7 @@ import { formatDate } from '@/hooks/format';
 import { api } from '@/lib/api';
 import type { ArticleSummary, Content, Homepage, HomepageSettings } from '@/lib/types';
 
-import { ItemTags, MoveButtons, Saved, Toggle } from './bits';
+import { MoveButtons, Saved, Toggle, VisibilityTag } from './bits';
 import { ChosenActions, ChosenRow } from './chosen-list';
 import { formatDateTime, moved } from './formats';
 import { homeProblems, toHomeForm, toSettings, type HomeForm } from './home-rules';
@@ -41,13 +41,11 @@ const videoRow = (item: Content): PickRow => ({
   title: item.title,
   note: formatDate(item.publishedAt ?? item.createdAt),
   picture: <Thumbnail content={item} />,
-  tags: item.isSample ? <ItemTags isSample /> : undefined,
 });
 const articleRow = (item: ArticleSummary): PickRow => ({
   title: item.title,
   note: `${KIND_NAMES[item.kind]} · ${formatDate(item.publishedAt ?? item.createdAt)}`,
   picture: <Picture imageUrl={item.imageUrl} youtubeId={item.youtubeId} topic={item.topic} />,
-  tags: item.isSample ? <ItemTags isSample /> : undefined,
 });
 const itemOf = <T,>(found: Found<T>): T | null => (found && found !== 'error' ? found : null);
 
@@ -124,7 +122,6 @@ export function HomepageEditor({ initial }: { initial: HomepageState }) {
   return (
     <CmsPage
       title="Homepage"
-      intro="Choose what visitors see first. Anything you leave empty is filled with the newest public items."
       footer={
         <>
           {error && <Notice tone="error">{error}</Notice>}
@@ -147,7 +144,7 @@ export function HomepageEditor({ initial }: { initial: HomepageState }) {
           </View>
         </>
       }>
-      <Section title="Stage" intro="The large video at the top. It repeats without sound.">
+      <Section title="Stage video">
         <StageFields
           form={form}
           video={videos.find(form.videoId ?? '')}
@@ -159,8 +156,7 @@ export function HomepageEditor({ initial }: { initial: HomepageState }) {
       </Section>
 
       <Section
-        title="Next videos"
-        intro="Up to three, beside the stage."
+        title={`Next videos (up to ${NEXT})`}
         action={
           <Button label="Choose videos" variant="secondary" compact aria-label="Choose the next videos" disabled={off} onPress={() => setPicking('next')} />
         }>
@@ -174,7 +170,7 @@ export function HomepageEditor({ initial }: { initial: HomepageState }) {
               key={id}
               title={title}
               picture={item && <Thumbnail content={item} />}
-              tags={item && <ItemTags visibility={item.visibility} isSample={item.isSample} />}
+              tags={item && <VisibilityTag visibility={item.visibility} />}
               warning={id === form.videoId ? 'This is already the stage video, so it is left out here.' : warning}
               actions={
                 <ChosenActions
@@ -192,8 +188,7 @@ export function HomepageEditor({ initial }: { initial: HomepageState }) {
       </Section>
 
       <Section
-        title="Today in five"
-        intro="Up to five articles, each with one short sentence. An empty line shows the article’s title."
+        title={`Today in five (up to ${FIVE})`}
         action={
           <Button
             label="Choose articles"
@@ -213,7 +208,7 @@ export function HomepageEditor({ initial }: { initial: HomepageState }) {
             <ChosenRow
               key={articleId}
               title={`${i + 1}. ${title}`}
-              tags={item && <ItemTags visibility={item.visibility} isSample={item.isSample} />}
+              tags={item && <VisibilityTag visibility={item.visibility} />}
               warning={warning && item ? 'This article is private, so its line is not shown.' : warning}
               actions={
                 <ChosenActions
@@ -254,7 +249,7 @@ export function HomepageEditor({ initial }: { initial: HomepageState }) {
             title={describeFound(topStory, 'article').title}
             note={topItem ? KIND_NAMES[topItem.kind] : undefined}
             picture={topItem && <Picture imageUrl={topItem.imageUrl} youtubeId={topItem.youtubeId} topic={topItem.topic} />}
-            tags={topItem && <ItemTags visibility={topItem.visibility} isSample={topItem.isSample} />}
+            tags={topItem && <VisibilityTag visibility={topItem.visibility} />}
             warning={describeFound(topStory, 'article').warning}
             actions={
               <Button label="Remove" variant="ghost" compact aria-label="Remove the top story" disabled={off} onPress={() => set({ topStoryId: null })} />
@@ -265,20 +260,17 @@ export function HomepageEditor({ initial }: { initial: HomepageState }) {
         )}
       </Section>
 
-      <Section title="Parts of the page" intro="Switch parts on or off and put them in order. The stage always comes first.">
+      <Section title="Parts of the page">
         <View>
           {form.blocks.map(({ block, visible }, i) => (
             <View key={block} style={styles.block}>
-              <View style={styles.blockText}>
-                <AppText variant="headlineSmall" color={visible ? undefined : Colors.muted}>
-                  {BLOCKS[block].name}
-                </AppText>
-                <AppText variant="small">{BLOCKS[block].about}</AppText>
-              </View>
+              <AppText variant="headlineSmall" color={visible ? undefined : Colors.muted} style={styles.blockText}>
+                {BLOCKS[block]}
+              </AppText>
               <View style={styles.blockActions}>
                 <Toggle
                   label={visible ? 'Shown' : 'Hidden'}
-                  name={BLOCKS[block].name}
+                  name={BLOCKS[block]}
                   value={visible}
                   disabled={off}
                   onChange={(on) => set({ blocks: form.blocks.map((b) => (b.block === block ? { ...b, visible: on } : b)) })}
@@ -289,7 +281,7 @@ export function HomepageEditor({ initial }: { initial: HomepageState }) {
                   </AppText>
                 ) : (
                   <MoveButtons
-                    name={BLOCKS[block].name}
+                    name={BLOCKS[block]}
                     index={i}
                     count={form.blocks.length}
                     first={1}
@@ -395,7 +387,7 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.border,
     paddingVertical: 10,
   },
-  blockText: { flexGrow: 1, flexShrink: 1, flexBasis: 240, gap: 2 },
+  blockText: { flexGrow: 1, flexShrink: 1, flexBasis: 240 },
   blockActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.lg, minWidth: 220 },
   first: { width: 92, textAlign: 'right' },
 });

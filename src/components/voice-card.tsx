@@ -8,7 +8,6 @@ import { articlePath } from '@/hooks/paths';
 import type { ArticleSummary, Writer } from '@/lib/types';
 
 import { HoverLink } from './ui/hover-link';
-import { SampleTag } from './ui/sample-tag';
 import { AppText } from './ui/text';
 
 /** The writer's photo, or their initials. */
@@ -57,12 +56,9 @@ export function VoiceCard({ article, large }: { article: ArticleSummary; large?:
           <AppText variant={large ? 'lead' : 'small'} numberOfLines={large ? 5 : 3}>
             {article.summary}
           </AppText>
-          <View style={styles.facts}>
-            {article.isSample && <SampleTag />}
-            <AppText variant="meta">
-              {formatDate(article.publishedAt ?? article.createdAt)} · {article.readingMinutes} min read
-            </AppText>
-          </View>
+          <AppText variant="meta">
+            {formatDate(article.publishedAt ?? article.createdAt)} · {article.readingMinutes} min read
+          </AppText>
         </>
       )}
     />
@@ -75,5 +71,4 @@ const styles = StyleSheet.create({
   card: { gap: 10, borderTopWidth: 2, borderTopColor: Colors.primary, paddingTop: Spacing.md },
   writer: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   fill: { flex: 1 },
-  facts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.sm },
 });

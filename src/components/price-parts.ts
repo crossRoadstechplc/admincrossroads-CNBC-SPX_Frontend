@@ -15,10 +15,10 @@ export const inOrder = (groups: readonly MarketGroup[]) =>
 
 const isBirr = (unit: string) => /^(etb|birr)?$/i.test(unit.trim());
 
-/** What the numbers of a group mean. */
+/** What the numbers of a group mean. Commodities have their units in the rows. */
 export function groupNote({ kind, items }: MarketGroup): string {
   if (kind === 'currency') return 'Birr for one unit';
-  if (kind === 'commodity') return 'The unit is under each name';
+  if (kind === 'commodity') return '';
   return items.every((item) => isBirr(item.unit)) ? 'Ethiopian companies, birr for one share' : 'Ethiopian companies, price of one share';
 }
 

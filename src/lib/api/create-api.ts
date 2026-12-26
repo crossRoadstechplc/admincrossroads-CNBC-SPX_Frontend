@@ -53,7 +53,6 @@ interface ReportedRow extends CommentRow {
 const toContent = (r: ContentRow): Content => ({
   id: r.id,
   topic: null,
-  isSample: false,
   title: r.title,
   caption: r.caption,
   synopsis: r.synopsis,
@@ -435,8 +434,6 @@ export function createApi(getClient: () => SupabaseClient, getConnection: () => 
     adminSaveHomepageDraft: onlyInExpress,
     adminPreviewHomepage: onlyInExpress,
     adminPublishHomepage: onlyInExpress,
-    adminCountSamples: onlyInExpress,
-    adminDeleteSamples: onlyInExpress,
     getBankRates: onlyInExpress,
     recordView: onlyInExpress,
     adminGetRatesFeed: onlyInExpress,

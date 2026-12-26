@@ -51,29 +51,22 @@ function Learn({ first }: { first: Answer<Lessons> | null }) {
   const path = useLoad(useCallback(() => api.getLearnPath(), []), first && { data: first.data.path });
   const terms = useLoad(useCallback(() => api.listTerms(), []), first && { data: first.data.terms });
   const levels = path.data?.filter(({ articles }) => articles.length > 0) ?? [];
-  const words = (
+  const empty = path.status === 'ready' && !levels.length && terms.status === 'ready' && !terms.data.length;
+  const words = !(terms.status === 'ready' && !terms.data.length) && (
     <Band key="words" tone="surface" label="Words from A to Z">
       <SectionTitle>Words from A to Z</SectionTitle>
       {terms.status === 'loading' && <StateBlock loading />}
       {terms.status === 'error' && (
         <StateBlock title="The words could not be loaded" message={terms.error} onRetry={terms.retry} />
       )}
-      {terms.status === 'ready' &&
-        (terms.data.length ? (
-          <WordList key={word} terms={terms.data} initialFilter={word} />
-        ) : (
-          <StateBlock title="No words yet" message="Explained words will appear here." />
-        ))}
+      {terms.status === 'ready' && <WordList key={word} terms={terms.data} initialFilter={word} />}
     </Band>
   );
-  const lessons = (
+  const lessons = !(path.status === 'ready' && !levels.length) && (
     <Band key="lessons" label="Lessons">
       {path.status === 'loading' && <StateBlock loading />}
       {path.status === 'error' && (
         <StateBlock title="The lessons could not be loaded" message={path.error} onRetry={path.retry} />
-      )}
-      {path.status === 'ready' && levels.length === 0 && (
-        <StateBlock title="No lessons yet" message="Lessons will appear here." />
       )}
       {levels.map(({ level, articles }) => (
         <Level key={level} level={level} articles={articles} />
@@ -81,10 +74,8 @@ function Learn({ first }: { first: Answer<Lessons> | null }) {
     </Band>
   );
   return (
-    <Screen
-      title="Learn"
-      width="full"
-      top={<PageIntro title="Learn" text="Money and markets in plain words. Start at step 1, or go to the step that suits you." />}>
+    <Screen title="Learn" width="full" top={<PageIntro title="Learn" />}>
+      {empty && <StateBlock message="No lessons yet." />}
       {/* Someone who came for one word sees the words first. */}
       {word ? [words, lessons] : [lessons, words]}
     </Screen>
@@ -94,7 +85,7 @@ function Learn({ first }: { first: Answer<Lessons> | null }) {
 function Level({ level, articles }: { level: LearnLevel; articles: ArticleSummary[] }) {
   const breakpoint = useBreakpoint();
   const desktop = breakpoint === 'desktop';
-  const { step, name, text } = LEVELS[level];
+  const { step, name } = LEVELS[level];
   return (
     <View style={[styles.level, desktop && styles.levelDesktop]}>
       <View style={[styles.head, desktop && styles.headDesktop]}>
@@ -107,7 +98,6 @@ function Level({ level, articles }: { level: LearnLevel; articles: ArticleSummar
           <AppText variant="titleSmall" level={2} color={Colors.primary}>
             {name}
           </AppText>
-          <AppText color={Colors.muted}>{text}</AppText>
         </View>
       </View>
       <View style={desktop && styles.fill}>
@@ -151,8 +141,8 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   level: { gap: Spacing.md, borderTopWidth: 4, borderTopColor: Colors.primary, paddingTop: Spacing.lg, paddingBottom: Spacing.md },
   levelDesktop: { flexDirection: 'row', gap: 48 },
-  head: { flexDirection: 'row', gap: Spacing.md },
-  headDesktop: { width: 300, flexDirection: 'column' },
+  head: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  headDesktop: { width: 300, flexDirection: 'column', alignItems: 'flex-start' },
   step: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.primary },
   lesson: { flexDirection: 'row', gap: Spacing.md, paddingVertical: Spacing.md },
   count: { width: 24 },

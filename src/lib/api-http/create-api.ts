@@ -16,6 +16,8 @@ function withQuery(path: string, values: Record<string, string | undefined>) {
 }
 const withCursor = (path: string, cursor?: string) => withQuery(path, { cursor });
 const id = encodeURIComponent;
+/** The server still asks for this. The website has no samples. */
+const NOT_A_SAMPLE = { isSample: false };
 
 /** The website and the server are updated separately. A server from before the newsroom leaves these out. */
 const withNewFields = (article: Article): Article => ({
@@ -206,19 +208,19 @@ export function createApi(getBaseUrl: () => string, tokens: TokenStore): Api {
     adminListArticles: ({ kind, topic }, cursor) =>
       request<Page<ArticleSummary>>('GET', withQuery('/api/admin/articles', { kind, topic, cursor })),
     adminGetArticle: (articleId) => orNull(readArticle('GET', `/api/admin/articles/${id(articleId)}`)),
-    adminCreateArticle: (input) => readArticle('POST', '/api/admin/articles', input),
+    adminCreateArticle: (input) => readArticle('POST', '/api/admin/articles', { ...input, ...NOT_A_SAMPLE }),
     adminUpdateArticle: (articleId, input) => readArticle('PATCH', `/api/admin/articles/${id(articleId)}`, input),
     adminDeleteArticle: (articleId) => request('DELETE', `/api/admin/articles/${id(articleId)}`),
     adminOrderExplainers: (level, articleIds) => request('PUT', '/api/admin/explainers/order', { level, articleIds }),
     adminListTopics: () => request<Topic[]>('GET', '/api/admin/topics'),
     adminUpdateTopic: (slug, input) => request<Topic>('PATCH', `/api/admin/topics/${id(slug)}`, input),
     adminListWriters: () => request<Writer[]>('GET', '/api/admin/writers'),
-    adminSaveWriter: (writerId, input) => save<Writer>('/api/admin/writers', writerId, input),
+    adminSaveWriter: (writerId, input) => save<Writer>('/api/admin/writers', writerId, { ...input, ...NOT_A_SAMPLE }),
     adminDeleteWriter: (writerId) => request('DELETE', `/api/admin/writers/${id(writerId)}`),
-    adminSaveTerm: (termId, input) => save<Term>('/api/admin/terms', termId, input),
+    adminSaveTerm: (termId, input) => save<Term>('/api/admin/terms', termId, { ...input, ...NOT_A_SAMPLE }),
     adminDeleteTerm: (termId) => request('DELETE', `/api/admin/terms/${id(termId)}`),
     adminListFigures: () => request<Figure[]>('GET', '/api/admin/figures'),
-    adminSaveFigure: (figureId, input) => save<Figure>('/api/admin/figures', figureId, input),
+    adminSaveFigure: (figureId, input) => save<Figure>('/api/admin/figures', figureId, { ...input, ...NOT_A_SAMPLE }),
     adminGetRatesFeed: () => request<RatesFeedStatus>('GET', '/api/admin/rates-feed'),
     adminRefreshRates: () => request<RatesFeedStatus>('POST', '/api/admin/rates-feed/refresh'),
     adminListMembers: ({ search, filter, cursor } = {}) =>
@@ -248,8 +250,6 @@ export function createApi(getBaseUrl: () => string, tokens: TokenStore): Api {
     adminGetReviewItem: (itemId) => orNull(request<ReviewItem>('GET', `/api/admin/review/${id(itemId)}`)),
     adminPublishReviewed: (itemId, place) => request('POST', `/api/admin/review/${id(itemId)}/publish`, place),
     adminRejectReviewed: (itemId) => request('POST', `/api/admin/review/${id(itemId)}/reject`),
-    adminCountSamples: async () => (await request<{ count: number }>('GET', '/api/admin/samples')).count,
-    adminDeleteSamples: () => request<{ deleted: number }>('DELETE', '/api/admin/samples'),
 
     listPrices: async () => (await orNull(request<MarketGroup[]>('GET', '/api/prices'))) ?? [],
     getPriceHistory: (itemId) => request<{ asOf: string; value: number }[]>('GET', `/api/prices/${id(itemId)}/history`),

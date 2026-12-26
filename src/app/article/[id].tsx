@@ -43,13 +43,10 @@ export const generateMetadata: GenerateMetadataFunction = async (_request, param
   if (!article) return hiddenMeta(UNAVAILABLE);
   return pageMeta({
     title: articleTitle(article),
-    shareTitle: article.isSample ? `Sample: ${article.title}` : article.title,
     description: articleDescription(article),
     path: articlePath(article),
     image: articleImage(article),
     imageAlt: article.imageAlt,
-    // Temporary content does not belong in search engines.
-    index: !article.isSample,
     openGraph: {
       type: 'article',
       publishedTime: article.publishedAt ?? article.createdAt,
@@ -101,7 +98,7 @@ function Page({ article }: { article: Article }) {
       <JsonLd
         data={[
           articleData(article, section ? section.name : undefined),
-          article.isSample ? null : breadcrumbs([...(section ? [section] : []), { name: article.title, path }]),
+          breadcrumbs([...(section ? [section] : []), { name: article.title, path }]),
         ]}
       />
       <ArticleView article={article}>

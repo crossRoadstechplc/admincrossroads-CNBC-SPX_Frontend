@@ -18,10 +18,9 @@ const HOME = [
   { value: 'five', label: 'Today in five' },
   { value: 'top', label: 'Top story' },
 ] as const satisfies readonly { value: HomePlace; label: string }[];
-const HOME_NOTES: Record<HomePlace, string> = {
-  none: 'It can still appear there by itself, as one of the newest stories.',
-  five: 'One of the five short lines beside the top story. When there are five already, the last one makes room.',
-  top: 'It takes the place of the top story that visitors see now.',
+const HOME_NOTES: Partial<Record<HomePlace, string>> = {
+  five: 'With five already there, the last one makes room.',
+  top: 'Replaces the top story visitors see now.',
 };
 
 export interface Place {
@@ -58,7 +57,7 @@ export function PlaceFields({
   onPlace: (place: Place) => void;
 }) {
   return (
-    <Section title="Where it will appear" intro="These pages are a suggestion. Change any of them.">
+    <Section title="Where it will appear">
       {reason.trim() !== '' && (
         <View style={styles.reason}>
           <AppText variant="small" color={Colors.text}>
@@ -84,18 +83,19 @@ export function PlaceFields({
             disabled={disabled}
             onChange={(homePlace) => onPlace({ ...place, homePlace })}
           />
-          <AppText variant="small">{HOME_NOTES[place.homePlace]}</AppText>
+          {HOME_NOTES[place.homePlace] && <AppText variant="small">{HOME_NOTES[place.homePlace]}</AppText>}
           {place.homePlace === 'five' && (
             <Field
               label="Line for Today in five"
-              hint={`One short sentence. Left empty, the title is shown. ${place.fiveLine.length} of ${FIVE_LINE} characters.`}
+              placeholder={form.title}
+              hint={`${place.fiveLine.length} of ${FIVE_LINE} characters.`}
               value={place.fiveLine}
               maxLength={FIVE_LINE}
               editable={!disabled}
               onChangeText={(fiveLine) => onPlace({ ...place, fiveLine })}
             />
           )}
-          <AppText variant="small">The place on the homepage is used when you publish. Save does not keep it.</AppText>
+          {place.homePlace !== 'none' && <AppText variant="small">Save does not keep this place. Publish uses it.</AppText>}
         </Row>
       </View>
     </Section>

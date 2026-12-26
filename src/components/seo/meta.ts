@@ -23,10 +23,8 @@ export function pageMeta({
   fullTitle = pageTitle(title),
   description,
   path,
-  shareTitle = title,
   image,
   imageAlt,
-  index = true,
   openGraph,
 }: {
   title: string;
@@ -35,16 +33,14 @@ export function pageMeta({
   description: string;
   /** The page's own address. Never taken from the request, which can carry anything. */
   path: string;
-  shareTitle?: string;
   image?: string | null;
   imageAlt?: string;
-  index?: boolean;
   openGraph?: Metadata['openGraph'];
 }): Metadata {
   const url = siteUrl(path);
   const shared = siteUrl(SHARE_IMAGE.path);
   const picture = image
-    ? { url: image, alt: imageAlt || shareTitle }
+    ? { url: image, alt: imageAlt || title }
     : shared
       ? { url: shared, alt: 'SPX', width: SHARE_IMAGE.width, height: SHARE_IMAGE.height }
       : undefined;
@@ -53,9 +49,9 @@ export function pageMeta({
     title: fullTitle,
     description: text,
     alternates: url ? { canonical: url } : undefined,
-    robots: index ? { index: true, follow: true, 'max-image-preview': 'large' } : { index: false },
+    robots: { index: true, follow: true, 'max-image-preview': 'large' },
     openGraph: {
-      title: shareTitle,
+      title,
       description: text,
       siteName: APP_NAME,
       locale: 'en_GB',
@@ -66,7 +62,7 @@ export function pageMeta({
     },
     twitter: {
       card: picture ? 'summary_large_image' : 'summary',
-      title: shareTitle,
+      title,
       description: text,
       images: picture && { url: picture.url, alt: picture.alt },
     },

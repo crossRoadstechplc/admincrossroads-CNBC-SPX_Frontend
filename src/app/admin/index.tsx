@@ -1,12 +1,10 @@
 import type { Metadata } from 'expo-router/server';
-import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { ItemTags, Saved, Tag } from '@/components/cms/bits';
+import { Tag } from '@/components/cms/bits';
 import { formatNotBefore, loadAll } from '@/components/cms/formats';
 import { KIND_NAMES } from '@/components/cms/labels';
 import { CmsPage, Section } from '@/components/cms/page';
-import { SamplePanel } from '@/components/cms/sample-panel';
 import { StatTile, TaskRow } from '@/components/cms/stat-tile';
 import { useAdminData } from '@/components/cms/use-admin-data';
 import { hasTranscript, listText } from '@/components/publishing';
@@ -25,21 +23,20 @@ const DRAFTS = 6;
 const DAY_MS = 86_400_000;
 
 async function load() {
-  const [videos, articles, reports, figures, homepage, samples, feed, review, newsroom] = await Promise.all([
+  const [videos, articles, reports, figures, homepage, feed, review, newsroom] = await Promise.all([
     loadAll((cursor) => api.adminListContent(cursor)),
     loadAll((cursor) => api.adminListArticles({}, cursor)),
     loadAll((cursor) => api.adminListReported(cursor)),
     api.adminListFigures(),
     api.adminGetHomepage(),
-    api.adminCountSamples(),
     // Only for a line under To do.
     api.adminGetRatesFeed().catch(() => null),
     api.adminCountReview().catch(() => null),
     api.adminGetNewsroom().catch(() => null),
   ]);
   const drafts = [
-    ...articles.map((a) => ({ id: a.id, title: a.title, createdAt: a.createdAt, visibility: a.visibility, isSample: a.isSample, what: KIND_NAMES[a.kind], article: true })),
-    ...videos.map((v) => ({ id: v.id, title: v.title, createdAt: v.createdAt, visibility: v.visibility, isSample: v.isSample, what: 'Video', article: false })),
+    ...articles.map((a) => ({ id: a.id, title: a.title, createdAt: a.createdAt, visibility: a.visibility, what: KIND_NAMES[a.kind], article: true })),
+    ...videos.map((v) => ({ id: v.id, title: v.title, createdAt: v.createdAt, visibility: v.visibility, what: 'Video', article: false })),
   ]
     .filter((item) => item.visibility === 'private')
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -67,13 +64,11 @@ async function load() {
     // Both come from one database column type, so equal settings are equal text.
     homepageWaiting: JSON.stringify(homepage.draft) !== JSON.stringify(homepage.published),
     drafts,
-    samples,
   };
 }
 
 export default function OverviewScreen() {
-  const { data, error, retry, refresh } = useAdminData(load, { onFocus: true });
-  const [message, setMessage] = useState<string | null>(null);
+  const { data, error, retry } = useAdminData(load, { onFocus: true });
   const nothingToDo =
     data &&
     !data.waitingArticles &&
@@ -82,14 +77,13 @@ export default function OverviewScreen() {
     !data.withoutTopic && !data.withoutTranscript && !data.oldFigures && !data.ratesProblem && !data.homepageWaiting && !data.reports;
 
   return (
-    <CmsPage title="Overview" intro="What is on the site and what needs attention.">
+    <CmsPage title="Overview">
       <View style={styles.actions}>
         <LinkButton href="/admin/articles/new" label="Write an article" />
         <LinkButton href="/admin/videos/new" label="Add video" variant="secondary" />
         <LinkButton href="/admin/market-data" label="Enter today’s values" variant="secondary" />
         <LinkButton href="/admin/homepage" label="Change the homepage" variant="secondary" />
       </View>
-      <Saved>{message}</Saved>
       {error && !data && <StateBlock title="The overview could not be loaded" message={error} onRetry={retry} />}
       {!error && !data && <StateBlock loading />}
       {data && (
@@ -148,7 +142,7 @@ export default function OverviewScreen() {
             </View>
           </Section>
 
-          <Section title="Drafts" intro="Private articles and videos, newest first.">
+          <Section title="Drafts">
             {data.drafts.length === 0 && <AppText variant="small">No drafts.</AppText>}
             <View>
               {data.drafts.slice(0, DRAFTS).map((draft) => (
@@ -159,7 +153,6 @@ export default function OverviewScreen() {
                     </AppText>
                     <View style={styles.draftNote}>
                       <Tag>{draft.what}</Tag>
-                      <ItemTags isSample={draft.isSample} />
                       <AppText variant="meta">{formatDate(draft.createdAt)}</AppText>
                     </View>
                   </View>
@@ -179,18 +172,10 @@ export default function OverviewScreen() {
             </View>
             {data.drafts.length > DRAFTS && (
               <AppText variant="small">
-                And {data.drafts.length - DRAFTS} more. Choose Private only under Articles or Videos to see all.
+                And {data.drafts.length - DRAFTS} more under Articles and Videos.
               </AppText>
             )}
           </Section>
-
-          <SamplePanel
-            count={data.samples}
-            onDeleted={(deleted) => {
-              setMessage(`${plural(deleted, 'sample')} deleted.`);
-              void refresh();
-            }}
-          />
         </>
       )}
     </CmsPage>

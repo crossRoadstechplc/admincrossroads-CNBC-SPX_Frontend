@@ -5,8 +5,7 @@ import type { Article, Content } from '@/lib/types';
 
 import { articleDescription, articleImage, videoDescription, youtubeImage } from './meta';
 
-// Descriptions of our pages in the words of schema.org, for search engines. Null while the site has no address, and for
-// samples, which are not real.
+// Descriptions of our pages in the words of schema.org, for search engines. Null while the site has no address.
 
 type Thing = Record<string, unknown>;
 const context = { '@context': 'https://schema.org' };
@@ -64,7 +63,7 @@ export function modifiedAt({ createdAt, publishedAt, updatedAt }: Article): stri
 }
 
 export function articleData(article: Article, section: string | undefined): Thing | null {
-  if (!SITE_URL || article.isSample || article.visibility !== 'public') return null;
+  if (!SITE_URL || article.visibility !== 'public') return null;
   const url = siteUrl(articlePath(article));
   const sources = article.sources ?? [];
   return {
@@ -95,7 +94,7 @@ export function articleData(article: Article, section: string | undefined): Thin
 
 export function videoData(video: Content): Thing | null {
   const thumbnail = youtubeImage(video.source === 'youtube' ? video.youtubeId : null) ?? siteUrl(SHARE_IMAGE.path);
-  if (!SITE_URL || video.isSample || video.visibility !== 'public') return null;
+  if (!SITE_URL || video.visibility !== 'public') return null;
   const url = siteUrl(watchPath(video));
   return {
     ...context,

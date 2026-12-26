@@ -9,7 +9,6 @@ import { Band } from '../screen';
 import { StagePlayer } from '../stage-player';
 import { StoryList, StoryRow, summary, videoStory } from '../stories';
 import { LinkButton } from '../ui/button';
-import { SampleTag } from '../ui/sample-tag';
 import { AppText } from '../ui/text';
 
 /** The featured video, playing by itself without sound, with its words and the next videos beside it. */
@@ -27,12 +26,9 @@ export function Stage({ stage, next }: { stage: NonNullable<Homepage['stage']>; 
         </View>
         <View style={[styles.side, desktop && styles.sideDesktop]}>
           <View style={styles.words}>
-            <View style={styles.label}>
-              <AppText variant="kicker" color={Colors.accent}>
-                Featured video
-              </AppText>
-              {video.isSample && <SampleTag onNavy />}
-            </View>
+            <AppText variant="kicker" color={Colors.accent}>
+              Featured video
+            </AppText>
             <AppText variant="titleSmall" level={2} color={Colors.onPrimary} numberOfLines={5}>
               {stage.headline || video.title}
             </AppText>
@@ -70,7 +66,6 @@ const styles = StyleSheet.create({
   side: { gap: Spacing.lg },
   sideDesktop: { flex: 1, justifyContent: 'space-between' },
   words: { gap: 12 },
-  label: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
   button: { alignSelf: 'flex-start', paddingTop: Spacing.xs },
   next: { borderTopWidth: 1, borderTopColor: Colors.borderOnPrimary, paddingTop: 12 },
 });

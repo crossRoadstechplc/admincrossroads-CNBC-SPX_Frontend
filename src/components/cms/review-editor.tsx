@@ -134,7 +134,6 @@ export function ReviewEditor({ item }: { item: DraftItem }) {
   return (
     <CmsPage
       title="Review a draft"
-      intro={`Written automatically from other outlets’ stories. Waiting since ${formatDateTime(item.waitingSince)}. Read it, compare it with the original stories, and correct what is needed.`}
       action={<LinkButton href="/admin/review" dismissTo label="All waiting items" variant="secondary" compact />}
       footer={
         <>
@@ -160,6 +159,7 @@ export function ReviewEditor({ item }: { item: DraftItem }) {
           </View>
         </>
       }>
+      <AppText variant="small">Waiting since {formatDateTime(item.waitingSince)}.</AppText>
       {notes.warnings.length > 0 && (
         <View role="region" aria-label="Warnings" style={styles.warnings}>
           <AppText variant="headlineSmall" level={2} color={Colors.destructiveStrong}>

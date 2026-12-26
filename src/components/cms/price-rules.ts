@@ -30,6 +30,23 @@ export const toSourceInput = ({ kind, name, url, enabled }: PriceSourceInput): P
 export const ofKind = <T extends PriceItem | PriceSource>(list: readonly T[], kind: PriceKind): T[] =>
   list.filter((one) => one.kind === kind).sort((a, b) => a.position - b.position);
 
+/**
+ * The item in the list that the server takes for the same: the same code, or the same name. Spaces in the names count only
+ * when both have a code of their own.
+ */
+export function sameItem(items: readonly PriceItem[], name: string, code: string): PriceItem | null {
+  const wantedCode = code.trim().toUpperCase();
+  const wanted = name.trim().toLowerCase();
+  const tight = (text: string) => text.toLowerCase().replace(/\s/g, '');
+  const byCode = wantedCode ? items.find((item) => item.code.toUpperCase() === wantedCode) : undefined;
+  if (byCode || !wanted) return byCode ?? null;
+  return (
+    items.find((item) => item.name.toLowerCase() === wanted) ??
+    items.find((item) => (!wantedCode || !item.code) && tight(item.name) === tight(wanted)) ??
+    null
+  );
+}
+
 /** "17.15% higher", or null when it is the same or there is nothing to compare with. */
 export function stepWords(value: number, before: number | null): string | null {
   const percent = before === null ? null : changePercent(value, before);

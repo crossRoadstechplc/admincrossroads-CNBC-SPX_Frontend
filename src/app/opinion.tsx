@@ -40,16 +40,12 @@ function Opinion({ first }: { first: Answer<Page<ArticleSummary>> | null }) {
   // One piece opens the page where there is room for it.
   const [lead, ...others] = items;
   return (
-    <Screen
-      title="Opinion"
-      top={<PageIntro title="Opinion" text="Writers on money, markets and policy. These are their own views." />}>
+    <Screen title="Opinion" top={<PageIntro title="Opinion" />}>
       {status === 'loading' && <StateBlock loading />}
       {status === 'error' && (
         <StateBlock title="Opinion could not be loaded" message={error ?? undefined} onRetry={() => void reload()} />
       )}
-      {status === 'ready' && !lead && (
-        <StateBlock title="No opinion pieces yet" message="Published pieces will appear here." />
-      )}
+      {status === 'ready' && !lead && <StateBlock message="No opinion pieces yet." />}
       {status === 'ready' && lead && (
         <View style={styles.page}>
           <View style={styles.lead}>

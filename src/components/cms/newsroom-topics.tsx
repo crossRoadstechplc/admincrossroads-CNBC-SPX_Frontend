@@ -52,10 +52,7 @@ export function NewsroomTopics({
 
   return (
     <View role="group" aria-label="Topics" style={styles.all}>
-      <View style={styles.words}>
-        <AppText variant="label">Topics</AppText>
-        <AppText variant="small">Business and Ethiopia are always included. Topics you add are used only when fetching by hand.</AppText>
-      </View>
+      <AppText variant="label">Topics</AppText>
       <View role="list" style={styles.list}>
         {ALWAYS.map((topic) => (
           <View key={topic} role="listitem" style={[styles.topic, styles.always]}>
@@ -107,7 +104,6 @@ export function NewsroomTopics({
 
 const styles = StyleSheet.create({
   all: { gap: 12 },
-  words: { gap: 2 },
   list: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm },
   topic: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, maxWidth: '100%', paddingLeft: 12, borderWidth: 1, borderColor: Colors.border, borderRadius: Radius },
   always: { paddingRight: 12, paddingVertical: Spacing.sm, backgroundColor: Colors.surface },

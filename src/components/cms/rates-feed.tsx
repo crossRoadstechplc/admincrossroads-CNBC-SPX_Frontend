@@ -43,7 +43,6 @@ export function RatesFeed({ onChecked }: { onChecked: () => void }) {
     <Panel name="rates-feed" title="Exchange rates" status={wrong ?? status} problem={Boolean(wrong)}>
       <View style={styles.row}>
         <View style={styles.text}>
-          <AppText variant="small">Exchange rates arrive automatically.</AppText>
           {data && (
             <AppText variant="small">
               Last check: {time(data.lastCheckedAt)} · Last success: {time(data.lastSuccessAt)}

@@ -38,7 +38,7 @@ export default function TopicsScreen() {
   }
 
   return (
-    <CmsPage title="Topics" intro="The six news sections, each with its own page.">
+    <CmsPage title="Topics">
       <Saved>{message}</Saved>
       {error && !data && <StateBlock title="The topics could not be loaded" message={error} onRetry={retry} />}
       {!error && !data && <StateBlock loading />}
@@ -114,7 +114,7 @@ function Row({
         <Button label="Edit" variant="secondary" compact aria-label={`Edit ${topic.name}`} onPress={onEdit} />
       </View>
       {!topic.visible && (
-        <AppText variant="small">Not in the menu or on the homepage, and its page is not found. Its articles stay public.</AppText>
+        <AppText variant="small">Its page is not found. Its articles stay public.</AppText>
       )}
       {error && <Notice tone="error">{error}</Notice>}
     </View>
@@ -156,8 +156,8 @@ function TopicForm({
       }}>
       <Field label="Name" value={form.name} maxLength={60} error={tried ? nameError : null} onChangeText={(name) => setForm({ ...form, name })} />
       <Field
-        label="Introduction"
-        hint={`One sentence at the top of the page. ${form.intro.length} of 300 characters.`}
+        label="Introduction (optional)"
+        hint={`${form.intro.length} of 300 characters.`}
         value={form.intro}
         maxLength={300}
         lines={3}

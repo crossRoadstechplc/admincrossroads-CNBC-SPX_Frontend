@@ -37,7 +37,7 @@ export default function MarketDataScreen() {
   );
 
   return (
-    <CmsPage title="Market data" intro="The figures on topic pages and the Market data page. The homepage shows them only while there are no prices.">
+    <CmsPage title="Market data">
       <RatesFeed onChecked={() => void refresh()} />
       <Choice label="Part of market data" options={TABS} value={tab} onChange={setTab} />
       {error && !data ? (

@@ -150,12 +150,12 @@ test('the YouTube connection and transcript drafts', async () => {
 test('every method for topics, articles, Learn, figures, search and the homepage', async () => {
   const [admin, reader] = await Promise.all([member('Editor', true), member('Reader 3')]);
   const visitor = device();
-  const writer = await admin.adminSaveWriter(null, { name: 'W', role: '', bio: '', photoUrl: null, isSample: false });
-  assert.equal((await admin.adminSaveWriter(writer.id, { name: 'W2', role: '', bio: '', photoUrl: null, isSample: false })).name, 'W2');
+  const writer = await admin.adminSaveWriter(null, { name: 'W', role: '', bio: '', photoUrl: null });
+  assert.equal((await admin.adminSaveWriter(writer.id, { name: 'W2', role: '', bio: '', photoUrl: null })).name, 'W2');
   assert.deepEqual((await admin.adminListWriters()).map((w) => w.id), [writer.id]);
-  const term = await admin.adminSaveTerm(null, { term: 'Bond', meaning: 'A loan', isSample: true });
-  assert.equal((await admin.adminSaveTerm(term.id, { term: 'Bond', meaning: 'Better', isSample: true })).id, term.id);
-  const input = { name: 'Coffee', group: 'commodities', unit: 'USD', decimals: 2, source: 'Test', position: 1, onBoard: true, visible: true, isSample: false };
+  const term = await admin.adminSaveTerm(null, { term: 'Bond', meaning: 'A loan' });
+  assert.equal((await admin.adminSaveTerm(term.id, { term: 'Bond', meaning: 'Better' })).id, term.id);
+  const input = { name: 'Coffee', group: 'commodities', unit: 'USD', decimals: 2, source: 'Test', position: 1, onBoard: true, visible: true };
   const figure = await admin.adminSaveFigure(null, input);
   await admin.adminAddFigureValue(figure.id, { asOf: '2026-01-01T00:00:00.000Z', value: 2 });
   assert.equal((await admin.adminAddFigureValue(figure.id, { asOf: '2026-01-02T00:00:00.000Z', value: 3 })).changePercent, 50);
@@ -171,7 +171,7 @@ test('every method for topics, articles, Learn, figures, search and the homepage
   assert.deepEqual((await visitor.listTopicVideos('markets')).items.map((v) => v.id), [video.id]);
   const base = {
     kind: 'explainer', topic: 'markets', title: 'What is a bond?', summary: 'S', keyPoints: [], body: 'B', imageUrl: null, imageAlt: '', imageCredit: '', level: 'basics',
-    writerId: writer.id, videoId: video.id, termIds: [term.id], figureIds: [figure.id], isSample: true, visibility: 'private' };
+    writerId: writer.id, videoId: video.id, termIds: [term.id], figureIds: [figure.id], visibility: 'private' };
   const article = await admin.adminCreateArticle(base);
   assert.equal(await visitor.getArticle(article.id), null);
   assert.equal((await admin.adminGetArticle(article.id)).writer.name, 'W2');
@@ -203,14 +203,14 @@ test('every method for topics, articles, Learn, figures, search and the homepage
   await rejects(reader.adminPreviewHomepage(), 'forbidden');
   await rejects(visitor.adminGetHomepage(), 'unauthorized');
 
-  assert.equal(await admin.adminCountSamples(), 2);
-  assert.deepEqual(await admin.adminDeleteSamples(), { deleted: 2 });
+  await admin.adminDeleteArticle(article.id);
+  await admin.adminDeleteTerm(term.id);
   assert.equal(await admin.adminGetArticle(article.id), null);
   const [value] = await visitor.getFigureHistory(figure.id);
   await admin.adminDeleteFigureValue(value.id);
   await admin.adminDeleteFigure(figure.id);
   await admin.adminDeleteWriter(writer.id);
-  const again = await admin.adminSaveTerm(null, { term: 'Bond', meaning: 'M', isSample: false });
+  const again = await admin.adminSaveTerm(null, { term: 'Bond', meaning: 'M' });
   await admin.adminDeleteTerm(again.id);
   const last = await admin.adminCreateArticle({ ...base, writerId: null, termIds: [], figureIds: [] });
   await admin.adminDeleteArticle(last.id);
@@ -286,7 +286,7 @@ test('the newsroom and the review', async () => {
   const sources = [{ name: 'Addis Fortune', url: 'https://addisfortune.news/x' }];
   const input = {
     kind: 'news', topic: 'markets', title: 'Waiting', summary: 'S', keyPoints: [], body: 'B', imageUrl: null, imageAlt: '', imageCredit: '', level: null, writerId: null,
-    videoId: null, termIds: [], figureIds: [], sources, seoTitle: 'Search', seoDescription: '', isSample: false, visibility: 'private' };
+    videoId: null, termIds: [], figureIds: [], sources, seoTitle: 'Search', seoDescription: '', visibility: 'private' };
   const [one, two] = [await admin.adminCreateArticle(input), await admin.adminCreateArticle(input)];
   execFileSync(process.execPath, ['--input-type=module', '-e', `
     import pg from 'pg'; const c = new pg.Client('${DATABASE}'); await c.connect();

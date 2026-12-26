@@ -83,7 +83,7 @@ function Users({ ownId }: { ownId: string }) {
 
   const narrowed = Boolean(query) || filter !== 'all';
   return (
-    <CmsPage title="Users" intro="Everybody with an account, newest first.">
+    <CmsPage title="Users">
       <Field
         label="Search by name or email"
         value={search}
@@ -182,7 +182,7 @@ function Row({
             {email}
           </AppText>
           <View style={styles.tags}>
-            {own && <Tag tone="sample">You</Tag>}
+            {own && <Tag tone="accent">You</Tag>}
             <Tag tone={role === 'member' ? 'quiet' : 'good'}>{ROLES[role]}</Tag>
             {isBanned && <Tag tone="warning">Stopped from commenting</Tag>}
           </View>

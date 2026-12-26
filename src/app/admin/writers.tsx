@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { ItemTags, Saved, Toggle } from '@/components/cms/bits';
+import { Saved } from '@/components/cms/bits';
 import { DeleteDialog } from '@/components/cms/delete-dialog';
 import { FormDialog } from '@/components/cms/form-dialog';
 import { isWebAddress } from '@/components/cms/format-text';
@@ -32,12 +32,11 @@ export default function WritersScreen() {
   return (
     <CmsPage
       title="Writers"
-      intro="The people whose names appear on articles."
       action={<Button label="Add a writer" compact onPress={() => setEditing('new')} />}>
       <Saved>{message}</Saved>
       {error && !data && <StateBlock title="The writers could not be loaded" message={error} onRetry={retry} />}
       {!error && !data && <StateBlock loading />}
-      {data?.length === 0 && <StateBlock title="No writers yet" message="Add the first one to put a name on an article." />}
+      {data?.length === 0 && <StateBlock title="No writers yet" />}
       {data && data.length > 0 && (
         <View>
           {data.map((writer) => (
@@ -57,7 +56,6 @@ export default function WritersScreen() {
                     {writer.bio}
                   </AppText>
                 )}
-                <ItemTags isSample={writer.isSample} />
               </View>
               <View style={styles.actions}>
                 <Button label="Edit" variant="secondary" compact aria-label={`Edit ${writer.name}`} onPress={() => setEditing(writer)} />
@@ -120,7 +118,6 @@ function WriterForm({ writer, onSaved, onClose }: { writer: Writer | null; onSav
     role: writer?.role ?? '',
     bio: writer?.bio ?? '',
     photoUrl: writer?.photoUrl ?? '',
-    isSample: writer?.isSample ?? false,
   });
   const [form, setForm] = useState(initial);
   const [tried, setTried] = useState(false);
@@ -150,8 +147,8 @@ function WriterForm({ writer, onSaved, onClose }: { writer: Writer | null; onSav
       <Field label="Role" hint="Such as Markets editor" value={form.role} maxLength={100} onChangeText={(role) => setForm({ ...form, role })} />
       <Field label="About" value={form.bio} maxLength={1000} lines={4} onChangeText={(bio) => setForm({ ...form, bio })} />
       <Field
-        label="Photo address"
-        hint="Optional. Starts with https://. Without a photo, the initials are shown."
+        label="Photo address (optional)"
+        hint="Starts with https://"
         value={form.photoUrl}
         error={tried ? photoError : null}
         inputMode="url"
@@ -160,7 +157,6 @@ function WriterForm({ writer, onSaved, onClose }: { writer: Writer | null; onSav
         onChangeText={(photoUrl) => setForm({ ...form, photoUrl })}
       />
       <Photo key={url} name={form.name || '?'} url={url && !photoError ? url : null} />
-      <Toggle label="This is a sample" hint="Shows a Sample label to visitors." value={form.isSample} onChange={(isSample) => setForm({ ...form, isSample })} />
     </FormDialog>
   );
 }

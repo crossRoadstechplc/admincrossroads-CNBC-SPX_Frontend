@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { Metadata } from 'expo-router/server';
 
 import { HeldPrices } from '@/components/cms/held-prices';
+import { ManualPrice } from '@/components/cms/manual-price';
 import { CmsPage } from '@/components/cms/page';
 import { PriceItems } from '@/components/cms/price-items';
 import { PRICE_WORDS } from '@/components/cms/price-rules';
@@ -30,13 +31,14 @@ export default function PricesScreen() {
   });
   const part: PricePartProps | null = data && { kind, data, work, send, setData, refresh };
   return (
-    <CmsPage title="Prices" intro="The currencies, commodities and shares under Markets today on the homepage and on the Market data page.">
+    <CmsPage title="Prices">
       {error && !data && <StateBlock title="The prices could not be loaded" message={error} onRetry={retry} />}
       {!error && !data && <StateBlock loading />}
       {part && (
         <>
           {error && <Notice tone="error">The newest state could not be loaded. {error}</Notice>}
           <Choice label="Kind of price" options={tabs} value={kind} onChange={(next) => router.setParams({ kind: next })} />
+          <ManualPrice {...part} onPublished={(next) => router.setParams({ kind: next })} />
           <PricesPanel {...part} />
           {/* The keys start each kind afresh, with its own messages. */}
           <HeldPrices key={`held-${kind}`} {...part} />

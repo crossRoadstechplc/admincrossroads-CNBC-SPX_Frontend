@@ -191,7 +191,7 @@ function CommentForm({
         <AppText>
           {body.trim()
             ? 'Your comment has been kept. Log in to post it.'
-            : 'You need an account to comment. Your display name is shown with each comment.'}
+            : 'Log in to comment. Your display name is shown with each comment.'}
         </AppText>
         <View style={styles.promptActions}>
           <LinkButton href={loginHref(path, { reason: 'engage' })} label="Log in to comment" />

@@ -40,13 +40,12 @@ export default function OutletsScreen() {
   return (
     <CmsPage
       title="News outlets"
-      intro="Websites whose stories the automatic drafts are based on. Every article names its sources."
       action={<Button label="Add an outlet" compact onPress={() => setEditing('new')} />}>
       <NewsroomPanel onFinished={() => void refresh()} />
       <Saved>{message}</Saved>
       {error && !data && <StateBlock title="The outlets could not be loaded" message={error} onRetry={retry} />}
       {!error && !data && <StateBlock loading />}
-      {data?.length === 0 && <StateBlock title="No outlets yet" message="Add the first one, such as the business section of a newspaper." />}
+      {data?.length === 0 && <StateBlock title="No outlets yet" />}
       {data && data.length > 0 && (
         <View>
           {data.map((outlet) => (
@@ -191,7 +190,7 @@ function OutletForm({
       }}>
       <Field
         label="Name"
-        hint="As it is shown to visitors under an article, such as Addis Fortune."
+        hint="Such as Addis Fortune"
         value={form.name}
         maxLength={100}
         error={tried ? nameError : null}
@@ -199,7 +198,7 @@ function OutletForm({
       />
       <Field
         label="Address"
-        hint="The website, one of its sections, or its news feed. It is tried when you save, which can take a few seconds."
+        hint="The website, one of its sections or its news feed"
         placeholder="https://"
         value={form.url}
         maxLength={1000}
@@ -209,7 +208,7 @@ function OutletForm({
         autoCorrect={false}
         onChangeText={(text) => setForm({ ...form, url: text })}
       />
-      <Toggle label="Read this outlet" hint="Off keeps it in the list without reading it." value={form.enabled} onChange={(enabled) => setForm({ ...form, enabled })} />
+      <Toggle label="Read this outlet" value={form.enabled} onChange={(enabled) => setForm({ ...form, enabled })} />
     </FormDialog>
   );
 }

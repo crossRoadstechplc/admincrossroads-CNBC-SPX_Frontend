@@ -54,7 +54,7 @@ function Home({ first }: { first: Answer<Homepage> | null }) {
       {status === 'error' && <StateBlock title="The homepage could not be loaded" message={error} onRetry={retry} />}
       {status === 'ready' &&
         (isEmpty(data) ? (
-          <StateBlock title="Nothing here yet" message="Published videos and stories will appear here." />
+          <StateBlock message="Nothing here yet." />
         ) : (
           <HomeBlocks home={data} />
         ))}

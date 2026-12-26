@@ -31,17 +31,13 @@ export function FigureHistory({
   onDeleted: () => void;
 }) {
   const figure = figures.find((f) => f.id === chosen) ?? figures[0];
-  if (!figure) return <StateBlock title="No figures yet" message="Add the first one under Figures." />;
+  if (!figure) return <StateBlock title="No figures yet" />;
   return (
     <View style={styles.box}>
       <View style={styles.choose}>
         <Select label="Figure" options={figures.map((f) => ({ value: f.id, label: f.name }))} value={figure.id} onChange={onChoose} />
       </View>
-      <AppText variant="small">
-        {figure.automatic
-          ? `These values arrive automatically from ${figure.source}. They cannot be added or deleted here.`
-          : 'To correct a value, enter the right one under Today’s values with the same date and time.'}
-      </AppText>
+      {figure.automatic && <AppText variant="small">Automatic, from {figure.source}.</AppText>}
       <Values key={figure.id} figure={figure} onDeleted={onDeleted} />
     </View>
   );
@@ -55,7 +51,7 @@ function Values({ figure, onDeleted }: { figure: Figure; onDeleted: () => void }
   const [message, setMessage] = useState<string | null>(null);
   if (error && !data) return <StateBlock title="The values could not be loaded" message={error} onRetry={retry} />;
   if (!data) return <StateBlock loading />;
-  if (!data.length) return <StateBlock title="No values yet" message={figure.automatic ? 'The first one arrives with the next check.' : 'Enter the first one under Today’s values.'} />;
+  if (!data.length) return <StateBlock title="No values yet" />;
 
   const rows = data.map((value, i) => ({ value, percent: i ? changePercent(value.value, data[i - 1].value) : null })).reverse();
   const show = (value: FigureValue) => `${showNumber(value.value, figure.decimals)}${figure.unit ? ` ${figure.unit}` : ''}`;

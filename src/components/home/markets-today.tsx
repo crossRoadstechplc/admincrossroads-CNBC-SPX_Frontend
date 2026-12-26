@@ -105,9 +105,11 @@ function Card({ group, headed, wide, look }: { group: MarketGroup; headed: boole
         </View>
       )}
       <View style={[styles.body, !wide && styles.bodySmall]}>
-        <AppText variant="small" style={styles.note}>
-          {groupNote(group)}
-        </AppText>
+        {groupNote(group) ? (
+          <AppText variant="small" style={styles.note}>
+            {groupNote(group)}
+          </AppText>
+        ) : null}
         <View role="table" aria-label={title} style={styles.table}>
           <View role="row" style={[styles.row, styles.rowHead]}>
             <AppText role={'columnheader' as 'cell'} variant="small" style={[styles.name, styles.note]}>

@@ -53,7 +53,7 @@ function VideoPage({ first }: { first: Answer<FirstPage> | null }) {
   const [firstShown] = useState(shown);
   const choose = (value: TopicSlug | typeof ALL) => router.setParams({ topic: value === ALL ? undefined : value });
   return (
-    <Screen title={topic ? `${topic.name} videos` : 'Video'} top={<PageIntro title="Video" text="All videos, newest first." />}>
+    <Screen title={topic ? `${topic.name} videos` : 'Video'} top={<PageIntro title="Video" />}>
       {topics && topics.length > 0 && (
         <Choice
           label="Show videos about"
@@ -87,7 +87,7 @@ function Videos({ topic, first, onAll }: { topic: TopicSlug | undefined; first: 
   const [lead, ...others] = items;
   if (!lead) {
     return (
-      <StateBlock title="No videos yet" message="Published videos will appear here.">
+      <StateBlock message="No videos yet.">
         {topic && <Button label="Show all videos" variant="secondary" onPress={onAll} />}
       </StateBlock>
     );

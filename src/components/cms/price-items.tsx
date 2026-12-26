@@ -15,6 +15,7 @@ import { MoveButtons, Saved, Tag } from './bits';
 import { DeleteDialog } from './delete-dialog';
 import { moved } from './formats';
 import { Section } from './page';
+import { HOME_IS_FULL } from './price-item-fields';
 import { PriceItemForm } from './price-item-form';
 import { MOST_ON_HOME, ofKind, PRICE_WORDS, toItemInput } from './price-rules';
 import type { PricePartProps } from './price-types';
@@ -29,7 +30,7 @@ export function PriceItems({ kind, data, work, send, setData, refresh }: PricePa
   const [deleting, setDeleting] = useState<PriceItem | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const items = ofKind(data.items, kind);
-  const { aOne, many } = PRICE_WORDS[kind];
+  const { aOne, title } = PRICE_WORDS[kind];
   const onHome = items.filter((item) => item.onHome).length;
   const order = useSaveLatest<string[]>((ids) => send(() => api.adminOrderPriceItems(kind, ids)), () => void refresh());
 
@@ -45,12 +46,11 @@ export function PriceItems({ kind, data, work, send, setData, refresh }: PricePa
 
   return (
     <Section
-      title={`What to show: ${many}`}
-      intro={`Tick up to ${MOST_ON_HOME} for the homepage. ${onHome} of ${MOST_ON_HOME} are ticked. All that visitors may see are on the Market data page.`}
-      action={<Button label={`Add ${aOne}`} variant="secondary" compact onPress={() => setEditing('new')} />}>
+      title={`${title} in the list`}
+      action={<Button label="Add for outlets to fill" aria-label={`Add ${aOne} for outlets to fill`} variant="secondary" compact onPress={() => setEditing('new')} />}>
       {order.error && <Notice tone="error">The order could not be saved. {order.error}</Notice>}
       <Saved>{message ?? (order.saving ? 'Saving the order.' : order.saved ? 'Order saved.' : null)}</Saved>
-      {!items.length && <AppText variant="small">Nothing here yet. Add the first one.</AppText>}
+      <AppText variant="small">{items.length ? `${onHome} of ${MOST_ON_HOME} on the homepage.` : 'Nothing here yet.'}</AppText>
       <View>
         {items.map((item, index) => (
           <Row
@@ -144,7 +144,7 @@ function Row({
 
   async function tick(on: boolean) {
     if (wanted !== null) return;
-    if (on && homeFull) return setError(`${MOST_ON_HOME} are on the homepage already. Take another one off first.`);
+    if (on && homeFull) return setError(HOME_IS_FULL);
     setWanted(on);
     setError(null);
     try {

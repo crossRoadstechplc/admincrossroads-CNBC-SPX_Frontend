@@ -31,11 +31,8 @@ const LOOK_AGAIN = [5_000, 20_000];
 
 function describe({ available, enabled, visibility }: YouTubeFeedStatus): string {
   if (!available) return 'Not available on this server.';
-  if (!enabled) return 'New videos are not added. Videos already here stay as they are.';
-  const start = 'New videos from the CNBC Africa - SPX channel are added';
-  return visibility === 'public'
-    ? `${start} and published straight away.`
-    : `${start} here as private. Check each one, add the synopsis and transcript, and publish it.`;
+  if (!enabled) return 'New videos are not added.';
+  return visibility === 'public' ? 'New videos are published straight away.' : 'New videos arrive as private.';
 }
 
 /** The switch for adding new videos of the YouTube channel by themselves, and a way to look for them now. */

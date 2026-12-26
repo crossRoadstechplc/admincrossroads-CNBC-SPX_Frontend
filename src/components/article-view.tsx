@@ -14,7 +14,6 @@ import { StoryList } from './stories';
 import { Picture } from './thumbnail';
 import { TopicLink } from './topic-link';
 import { LinkButton } from './ui/button';
-import { Notice } from './ui/notice';
 import { SectionTitle } from './ui/section-title';
 import { AppText } from './ui/text';
 import { Portrait } from './voice-card';
@@ -58,7 +57,6 @@ export function ArticleView({ article, children }: { article: Article; children?
               {article.kind === 'news' && from ? <AppText variant="small">{from}</AppText> : null}
             </View>
           </View>
-          {article.isSample && <Notice announce={false}>Sample content. Not real news.</Notice>}
         </View>
         {!video && (
           <View style={styles.figure}>
@@ -119,13 +117,6 @@ function Extras({ article: { terms, figures } }: { article: Article }) {
       {figures.length > 0 && (
         <View>
           <SectionTitle>The numbers</SectionTitle>
-          {figures.some((figure) => figure.isSample) && (
-            <AppText variant="small" style={styles.sampleLine}>
-              {figures.every((figure) => figure.isSample)
-                ? 'Sample data. Not real prices.'
-                : 'Figures marked Sample are not real prices.'}
-            </AppText>
-          )}
           <StoryList>
             {figures.map((figure) => (
               <FigureRow key={figure.id} figure={figure} />
@@ -154,5 +145,4 @@ const styles = StyleSheet.create({
   pointText: { flex: 1 },
   extras: { gap: Spacing.xl },
   block: { gap: Spacing.md, alignItems: 'stretch' },
-  sampleLine: { paddingTop: Spacing.xs },
 });

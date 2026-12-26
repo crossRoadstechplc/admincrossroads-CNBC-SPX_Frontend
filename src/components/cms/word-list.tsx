@@ -10,7 +10,7 @@ import { plural } from '@/hooks/format';
 import { api } from '@/lib/api';
 import type { Term } from '@/lib/types';
 
-import { ItemTags, Saved, Toggle } from './bits';
+import { Saved } from './bits';
 import { DeleteDialog } from './delete-dialog';
 import { FormDialog } from './form-dialog';
 import { matches } from './formats';
@@ -40,7 +40,7 @@ export function WordList() {
       </View>
       <Saved>{message}</Saved>
       {data.length === 0 ? (
-        <StateBlock title="No words yet" message="Add the first one, such as Inflation." />
+        <StateBlock title="No words yet" />
       ) : shown.length === 0 ? (
         <StateBlock title="No words match" />
       ) : (
@@ -51,7 +51,6 @@ export function WordList() {
               <View style={styles.text}>
                 <AppText variant="headlineSmall">{term.term}</AppText>
                 <AppText variant="small">{term.meaning}</AppText>
-                <ItemTags isSample={term.isSample} />
               </View>
               <View style={styles.actions}>
                 <Button label="Edit" variant="secondary" compact aria-label={`Edit ${term.term}`} onPress={() => setEditing(term)} />
@@ -98,7 +97,7 @@ function WordForm({
   onSaved: (term: Term) => void;
   onClose: () => void;
 }) {
-  const [initial] = useState({ term: term?.term ?? '', meaning: term?.meaning ?? '', isSample: term?.isSample ?? false });
+  const [initial] = useState({ term: term?.term ?? '', meaning: term?.meaning ?? '' });
   const [form, setForm] = useState(initial);
   const [tried, setTried] = useState(false);
   const word = form.term.trim().toLowerCase();
@@ -119,14 +118,12 @@ function WordForm({
       <Field label="Word" value={form.term} maxLength={100} error={tried || taken ? wordError : null} onChangeText={(text) => setForm({ ...form, term: text })} />
       <Field
         label="Meaning"
-        hint="One or two plain sentences."
         value={form.meaning}
         maxLength={1000}
         lines={4}
         error={tried ? meaningError : null}
         onChangeText={(meaning) => setForm({ ...form, meaning })}
       />
-      <Toggle label="This is a sample" hint="Shows a Sample label to visitors." value={form.isSample} onChange={(isSample) => setForm({ ...form, isSample })} />
     </FormDialog>
   );
 }

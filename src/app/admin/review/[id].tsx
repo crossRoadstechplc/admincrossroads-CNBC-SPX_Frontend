@@ -27,7 +27,7 @@ function Review({ id }: { id: string }) {
   return (
     <CmsPage title="Review a draft">
       {data?.item ? (
-        <StateBlock title="This is a video" message="Videos are checked in the video editor.">
+        <StateBlock title="This is a video">
           <LinkButton href={{ pathname: '/admin/videos/[id]', params: { id } }} replace label="Open the video" variant="secondary" />
         </StateBlock>
       ) : error ? (

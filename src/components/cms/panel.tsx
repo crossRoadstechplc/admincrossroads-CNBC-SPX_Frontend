@@ -31,24 +31,27 @@ export function PanelGroup({ children }: { children: ReactNode }) {
   return <View>{children}</View>;
 }
 
-/** Settings or a status on an admin page: one line until it is opened. */
+/** Settings, a status or a form on an admin page that folds into one line. */
 export function Panel({
   name,
   title,
   status,
   problem,
+  initiallyOpen = false,
   children,
 }: {
   /** For remembering whether it is open. */
   name: string;
   title: string;
   /** A few words that say how things are, also while closed. */
-  status: string;
+  status?: string;
   /** The status is about something that went wrong. */
   problem?: boolean;
+  /** Until this browser remembers something else. */
+  initiallyOpen?: boolean;
   children: ReactNode;
 }) {
-  const { open, button, body } = useFold(name, false);
+  const { open, button, body } = useFold(name, initiallyOpen);
   const [over, setOver] = useState(false);
   return (
     <View style={styles.panel}>
@@ -60,12 +63,14 @@ export function Panel({
           style={[styles.head, over && styles.over]}>
           <View style={styles.words}>
             <AppText variant="headlineSmall">{title}</AppText>
-            <AppText
-              variant={problem ? 'label' : 'small'}
-              color={problem ? Colors.destructiveStrong : undefined}
-              style={styles.status}>
-              {status}
-            </AppText>
+            {status && (
+              <AppText
+                variant={problem ? 'label' : 'small'}
+                color={problem ? Colors.destructiveStrong : undefined}
+                style={styles.status}>
+                {status}
+              </AppText>
+            )}
           </View>
           <Icon name="chevron" color={Colors.primary} flipped={open} />
         </Pressable>

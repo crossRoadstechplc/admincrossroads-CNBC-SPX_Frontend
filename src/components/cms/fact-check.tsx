@@ -21,7 +21,7 @@ export function FactCheck({ sources, facts }: { sources: ArticleSource[]; facts:
   const open = facts.filter((fact) => !fact.confirmed).length;
   return (
     <>
-      <Section title="Original stories" intro="Each one opens in a new tab.">
+      <Section title="Original stories">
         {sources.length === 0 && <AppText variant="small">No sources.</AppText>}
         <View role="list" style={styles.list}>
           {sources.map((source, index) => (
@@ -38,16 +38,14 @@ export function FactCheck({ sources, facts }: { sources: ArticleSource[]; facts:
           ))}
         </View>
       </Section>
-      <Section
-        title="Check these facts"
-        intro={
-          facts.length === 0
-            ? undefined
+      <Section title="Check these facts">
+        <AppText variant="small">
+          {facts.length === 0
+            ? 'There is no list of facts for this draft. Compare it with the original stories.'
             : open
-              ? `${plural(open, 'fact')} could not be found word for word in the original story. Check ${open === 1 ? 'it' : 'them'} with extra care.`
-              : 'The quotes were found word for word in the original stories.'
-        }>
-        {facts.length === 0 && <AppText variant="small">There is no list of facts for this draft. Compare it with the original stories.</AppText>}
+              ? `${plural(open, 'fact')} could not be found word for word in the original story.`
+              : 'All quotes were found word for word in the original stories.'}
+        </AppText>
         <View role="list" style={styles.facts}>
           {facts.map((fact, index) => (
             <View key={index} role="listitem" style={[styles.fact, !fact.confirmed && styles.open]}>

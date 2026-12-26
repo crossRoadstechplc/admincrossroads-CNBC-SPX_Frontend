@@ -61,9 +61,11 @@ function Group({ group, scrollHere, startOpen }: { group: MarketGroup; scrollHer
           {title}
         </AppText>
       </View>
-      <AppText variant="small" style={styles.note}>
-        {groupNote(group)}. Choose one to see {kind === 'currency' ? 'other banks' : 'other outlets'} and its history.
-      </AppText>
+      {groupNote(group) ? (
+        <AppText variant="small" style={styles.note}>
+          {groupNote(group)}
+        </AppText>
+      ) : null}
       {/* Each row below says these words itself to screen readers. */}
       <View aria-hidden style={[styles.row, phone && styles.tight, styles.rowHead]}>
         <AppText variant="small" style={styles.name}>
@@ -162,12 +164,6 @@ function Outlets({ item }: { item: PricedItem }) {
       <AppText variant="headlineSmall" level={3}>
         {others.length ? (kind === 'currency' ? 'Compare banks' : 'Compare outlets') : 'Where it comes from'}
       </AppText>
-      {kind === 'currency' && (
-        <AppText variant="small">
-          <AppText variant="label">Buying</AppText> is what the bank pays you for one unit. <AppText variant="label">Selling</AppText> is what
-          you pay the bank.
-        </AppText>
-      )}
       <View role="table" aria-label={`${item.name} by outlet`}>
         <View role="row" style={[styles.row, styles.inner, styles.rowHead]}>
           <AppText role={'columnheader' as 'cell'} variant="small" style={styles.name}>
@@ -203,7 +199,6 @@ function Outlets({ item }: { item: PricedItem }) {
           </View>
         ))}
       </View>
-      {!others.length && <AppText variant="small">No other outlet has a price for this yet.</AppText>}
     </View>
   );
 }
@@ -229,7 +224,7 @@ function History({ item }: { item: PricedItem }) {
       </AppText>
       {status === 'loading' && <StateBlock loading />}
       {status === 'error' && <StateBlock title="The history could not be loaded" message={error} onRetry={retry} />}
-      {status === 'ready' && data.length < 2 && <AppText variant="small">The chart starts here when there are more days.</AppText>}
+      {status === 'ready' && data.length < 2 && <AppText variant="small">No history yet.</AppText>}
       {status === 'ready' && data.length >= 2 && (
         <>
           <LineChart name={item.name} values={data} decimals={item.decimals} unit={chartUnit(item)} daily height={phone ? 220 : 280} />

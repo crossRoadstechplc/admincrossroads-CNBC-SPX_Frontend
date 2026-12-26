@@ -12,7 +12,7 @@ import { Screen } from '@/components/screen';
 import { pageMeta } from '@/components/seo/meta';
 import { Button } from '@/components/ui/button';
 import { Choice } from '@/components/ui/choice';
-import { Notice, StateBlock } from '@/components/ui/notice';
+import { StateBlock } from '@/components/ui/notice';
 import { PageIntro } from '@/components/ui/page-intro';
 import { SectionTitle } from '@/components/ui/section-title';
 import { AppText } from '@/components/ui/text';
@@ -65,9 +65,7 @@ function MarketData({ first }: { first: Answer<Data> | null }) {
   const groups = data?.prices?.filter((group) => group.items.length > 0) ?? [];
   const figures = data?.figures ?? [];
   return (
-    <Screen
-      title="Market data"
-      top={<PageIntro title="Market data" text="Prices and rates today, and how they have moved. Each one shows its source and date." />}>
+    <Screen title="Market data" top={<PageIntro title="Market data" />}>
       {status === 'loading' && <StateBlock loading />}
       {status === 'error' && <StateBlock title="Market data could not be loaded" message={error} onRetry={retry} />}
       {status === 'ready' && (
@@ -81,7 +79,7 @@ function MarketData({ first }: { first: Answer<Data> | null }) {
             </FiguresPart>
           )}
           {data.prices && data.figures && !groups.length && !figures.length && (
-            <StateBlock title="No figures yet" message="Market figures will appear here." />
+            <StateBlock message="No prices yet." />
           )}
         </>
       )}
@@ -124,7 +122,6 @@ function Figures({ figures }: { figures: Figure[] }) {
         value={current.group}
         onChange={(group) => choose(figures.find((figure) => figure.group === group)!)}
       />
-      {current.isSample && <Notice announce={false}>Sample data. Not real prices.</Notice>}
       <View style={[styles.page, desktop && styles.pageDesktop]}>
         <View role="group" aria-label="Choose a figure" style={desktop && styles.list}>
           {inGroup.map((figure) => (
@@ -210,10 +207,7 @@ function Detail({
           {figure.value !== null && figure.unit !== '%' && <AppText color={Colors.muted}>{figure.unit}</AppText>}
           <Change percent={figure.changePercent} large />
         </View>
-        <AppText variant="small">
-          {sourceLine(figure)}
-          {figure.changePercent === null ? '' : ' · Change since the value before'}
-        </AppText>
+        <AppText variant="small">{sourceLine(figure)}</AppText>
       </View>
       {history.status === 'loading' && (
         <View style={styles.wait}>
@@ -223,11 +217,7 @@ function Detail({
       {history.status === 'error' && (
         <StateBlock title="The history could not be loaded" message={history.error} onRetry={history.retry} />
       )}
-      {history.status === 'ready' && all.length < 2 && (
-        <AppText variant="small">
-          {all.length ? 'There is only one value so far. ' : ''}The chart starts here when there are more days.
-        </AppText>
-      )}
+      {history.status === 'ready' && all.length < 2 && <AppText variant="small">No history yet.</AppText>}
       {all.length >= 2 && (
         <>
           {ranges.length > 1 && <Choice label="Period" options={ranges} value={range} onChange={setRange} />}
@@ -242,7 +232,7 @@ function Detail({
           <AppText variant="meta">
             {figure.name}
             {figure.unit ? `, ${figure.unit}` : ''}. {figure.source ? `Source: ${figure.source}. ` : ''}
-            {figure.isSample && !/sample/i.test(figure.source) ? 'Sample data. ' : ''}The scale does not start at zero.
+            The scale does not start at zero.
           </AppText>
         </>
       )}

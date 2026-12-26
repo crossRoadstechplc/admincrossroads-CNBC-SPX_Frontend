@@ -29,21 +29,23 @@ export function WhenFields({ date, time, onChange, error }: WhenProps) {
             aria-label="Date"
             aria-invalid={error ? true : undefined}
             value={date}
-            onChange={(event) => onChange(event.currentTarget.value, time)}
+            onChange={(event) => onChange(event.currentTarget.value, time ?? '')}
             style={input}
           />
         </View>
-        <View style={styles.part}>
-          <AppText variant="label">Time</AppText>
-          <input
-            type="time"
-            aria-label="Time"
-            aria-invalid={error ? true : undefined}
-            value={time}
-            onChange={(event) => onChange(date, event.currentTarget.value)}
-            style={input}
-          />
-        </View>
+        {time !== undefined && (
+          <View style={styles.part}>
+            <AppText variant="label">Time</AppText>
+            <input
+              type="time"
+              aria-label="Time"
+              aria-invalid={error ? true : undefined}
+              value={time}
+              onChange={(event) => onChange(date, event.currentTarget.value)}
+              style={input}
+            />
+          </View>
+        )}
       </View>
       {error && (
         <AppText variant="small" role="alert" color={Colors.destructiveStrong}>

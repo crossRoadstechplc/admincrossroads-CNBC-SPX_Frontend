@@ -40,7 +40,6 @@ export function DailyEntry({
   onSaved: (figure: Figure) => void;
 }) {
   const figures = all.filter((figure) => !figure.automatic);
-  const automatic = all.filter((figure) => figure.automatic);
   const desktop = useBreakpoint() === 'desktop';
   const inputs = useRef(new Map<string, ComponentRef<typeof TextInput>>());
   const [histories, setHistories] = useState<Record<string, FigureValue[]>>({});
@@ -136,20 +135,7 @@ export function DailyEntry({
     if (following) inputs.current.get(following.id)?.focus();
   }
 
-  const leftOut = automatic.length > 0 && (
-    <AppText variant="small">
-      Not in this list, because {automatic.length === 1 ? 'its values arrive' : 'their values arrive'} automatically:{' '}
-      {automatic.map((figure) => `${figure.name} (${figure.source})`).join(', ')}.
-    </AppText>
-  );
-  if (!figures.length) {
-    return (
-      <View style={styles.box}>
-        {leftOut}
-        <StateBlock title="Nothing to enter" message="Add a figure under Figures to enter its values here." />
-      </View>
-    );
-  }
+  if (!figures.length) return <StateBlock title="Nothing to enter" message="There are no figures to fill by hand." />;
   return (
     <View style={styles.box}>
       <WhenFields
@@ -161,10 +147,6 @@ export function DailyEntry({
           onWhen({ date, time });
         }}
       />
-      <AppText variant="small">
-        The time is on your own clock. Type a value and press Enter for the next one. Boxes left empty are not changed.
-      </AppText>
-      {leftOut}
       <View role="table" aria-label="Values">
         {desktop && (
           <View role="row" style={[styles.row, styles.head]}>

@@ -13,7 +13,7 @@ import { api } from '@/lib/api';
 import type { ArticleKind, LearnLevel, TopicSlug, Writer } from '@/lib/types';
 
 import { MAX_SOURCES, sourceProblems, USES, type ArticleField, type ArticleForm, type SourceForm } from './article-rules';
-import { Column, Columns, ItemTags, Tag, Toggle } from './bits';
+import { Column, Columns, Tag, VisibilityTag } from './bits';
 import { BodyEditor } from './body-editor';
 import { ChosenActions, ChosenRow } from './chosen-list';
 import { formatDateTime, moved } from './formats';
@@ -101,7 +101,6 @@ export function ArticleFields({
         <View style={styles.labelled}>
           <AppText variant="label">Kind of article</AppText>
           <Choice label="Kind of article" options={KINDS} value={form.kind} disabled={disabled} onChange={(next) => set({ kind: next })} />
-          <AppText variant="small">{uses.about}</AppText>
         </View>
         <Columns>
           {!placed && (
@@ -138,7 +137,7 @@ export function ArticleFields({
         />
         <Field
           label="Summary"
-          hint={`One or two sentences, shown under the title and in lists. ${form.summary.length} of 500 characters.`}
+          hint={`${form.summary.length} of 500 characters.`}
           value={form.summary}
           onChangeText={(summary) => set({ summary })}
           maxLength={500}
@@ -146,10 +145,7 @@ export function ArticleFields({
           editable={!disabled}
           error={errors.summary}
         />
-        <View style={styles.labelled}>
-          <AppText variant="label">The short version (optional)</AppText>
-          <AppText variant="small">Up to three points for people in a hurry.</AppText>
-        </View>
+        <AppText variant="label">The short version (optional)</AppText>
         {form.keyPoints.map((point, i) => (
           <Field
             key={i}
@@ -168,7 +164,6 @@ export function ArticleFields({
 
       <Section
         title="Sources"
-        intro="Shown under the text, and for news also below the title. Add a link to the original story where there is one."
         action={
           <Button
             label="Add a source"
@@ -234,7 +229,6 @@ export function ArticleFields({
 
       <Section
         title="Linked video"
-        intro="Shown at the top of the article, so people can watch or read."
         action={
           <Button
             label={video ? 'Change video' : 'Choose a video'}
@@ -249,7 +243,7 @@ export function ArticleFields({
             title={video.title}
             note={formatDate(video.createdAt)}
             picture={<Thumbnail content={video} />}
-            tags={<ItemTags visibility={video.visibility} isSample={video.isSample} />}
+            tags={<VisibilityTag visibility={video.visibility} />}
             warning={video.visibility === 'private' ? 'This video is private, so visitors will not see it.' : null}
             actions={<Button label="Remove" variant="ghost" compact aria-label="Remove the video" disabled={disabled} onPress={() => picks.onVideo(null)} />}
           />
@@ -261,9 +255,8 @@ export function ArticleFields({
       {showTerms && (
         <Section
           title="Words to know"
-          intro="Words from the word list, explained beside the article."
           action={<Button label="Choose words" variant="secondary" compact disabled={disabled} onPress={() => setPicking('terms')} />}>
-          {terms.length === 0 && <AppText variant="small">No words chosen. New words are added under Learn.</AppText>}
+          {terms.length === 0 && <AppText variant="small">No words chosen.</AppText>}
           {terms.map((term, i) => (
             <ChosenRow
               key={term.id}
@@ -287,7 +280,6 @@ export function ArticleFields({
       {showFigures && (
         <Section
           title="The numbers"
-          intro="Market figures shown with their newest value."
           action={<Button label="Choose figures" variant="secondary" compact disabled={disabled} onPress={() => setPicking('figures')} />}>
           {figures.length === 0 && <AppText variant="small">No figures chosen.</AppText>}
           {figures.map((figure, i) => (
@@ -311,16 +303,6 @@ export function ArticleFields({
         </Section>
       )}
 
-      <Section title="Sample content">
-        <Toggle
-          label="This is a sample"
-          hint="Shows a Sample label to visitors. Delete all samples on the Overview page removes it."
-          value={form.isSample}
-          disabled={disabled}
-          onChange={(isSample) => set({ isSample })}
-        />
-      </Section>
-
       <SearchEngineFields form={form} disabled={disabled} onChange={set} />
 
       <PickDialog
@@ -332,7 +314,7 @@ export function ArticleFields({
           title: item.title,
           note: formatDate(item.createdAt),
           picture: <Thumbnail content={item} />,
-          tags: <ItemTags visibility={item.visibility} isSample={item.isSample} />,
+          tags: <VisibilityTag visibility={item.visibility} />,
         })}
         onPick={picks.onVideo}
         onClose={() => setPicking(null)}

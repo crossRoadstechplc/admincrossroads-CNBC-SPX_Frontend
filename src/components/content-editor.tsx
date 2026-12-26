@@ -8,7 +8,6 @@ import { api } from '@/lib/api';
 import type { Content, ContentInput, TopicSlug, VideoSource } from '@/lib/types';
 import { parseYouTubeId } from '@/lib/youtube';
 
-import { Toggle } from './cms/bits';
 import { Select } from './cms/select';
 import { useTopicChoices } from './cms/use-topic-choices';
 import { useUnsavedGuard } from './cms/use-unsaved-guard';
@@ -39,7 +38,6 @@ interface Form {
   synopsis: string;
   transcript: string;
   topic: TopicSlug | null;
-  isSample: boolean;
   isPublic: boolean;
 }
 
@@ -53,7 +51,6 @@ function toForm(content?: Content): Form {
     synopsis: content?.synopsis ?? '',
     transcript: content?.transcript ?? '',
     topic: content?.topic ?? null,
-    isSample: content?.isSample ?? false,
     isPublic: content?.visibility === 'public',
   };
 }
@@ -111,7 +108,6 @@ export function ContentEditor({ content }: { content?: Content }) {
       videoPath: form.source === 'upload' ? form.videoPath : null,
       visibility: form.isPublic ? 'public' : 'private',
       topic: form.topic,
-      isSample: form.isSample,
     };
     submitting.current = true;
     setSaving(true);
@@ -192,7 +188,6 @@ export function ContentEditor({ content }: { content?: Content }) {
         />
         <Field
           label="Caption"
-          hint="A short line shown under the title."
           value={form.caption}
           onChangeText={(caption) => set({ caption })}
           lines={2}
@@ -228,29 +223,18 @@ export function ContentEditor({ content }: { content?: Content }) {
 
       <View style={styles.section}>
         <SectionTitle>Visibility</SectionTitle>
-        <Toggle
-          label="This is a sample"
-          hint="Shows a Sample label to visitors. Delete all samples on the Overview page removes it."
-          value={form.isSample}
-          disabled={saving}
-          onChange={(isSample) => set({ isSample })}
-        />
         <VisibilitySwitch
           isPublic={form.isPublic}
           label="Public"
           disabled={saving || (!form.isPublic && missing.length > 0)}
           onChange={(isPublic) => set({ isPublic })}
         />
-        {missing.length > 0 ? (
+        {missing.length > 0 && (
           <Notice tone={blockedPublic ? 'error' : 'info'}>
             {blockedPublic
               ? `Add ${listText(missing)}, or switch this to private.`
               : `Add ${listText(missing)} before this can be made public.`}
           </Notice>
-        ) : (
-          <AppText variant="small">
-            {form.isPublic ? 'Everyone can see this video once saved.' : 'Only admins can see this video.'}
-          </AppText>
         )}
       </View>
 

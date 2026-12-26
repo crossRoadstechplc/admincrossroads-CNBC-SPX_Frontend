@@ -48,7 +48,7 @@ export function HeldPrices({ kind, data, work }: PricePartProps) {
             <AppText variant="heading" level={2}>
               {plural(rows.length, 'price')} to check
             </AppText>
-            <AppText variant="small">Visitors do not see these yet. Compare each number with the outlet before you publish it.</AppText>
+            <AppText variant="small">Visitors do not see these yet.</AppText>
           </View>
           {rows.length > 1 && (
             <Button

@@ -10,7 +10,7 @@ import { Colors, Spacing } from '@/constants/theme';
 import { formatDate } from '@/hooks/format';
 import type { Content } from '@/lib/types';
 
-import { Column, Columns, ItemTags } from './bits';
+import { Column, Columns, VisibilityTag } from './bits';
 import { ChosenRow } from './chosen-list';
 import { fromClock, toClock } from './formats';
 import type { HomeForm } from './home-rules';
@@ -71,7 +71,7 @@ export function StageFields({
         title={title}
         note={item ? formatDate(item.createdAt) : undefined}
         picture={item && <Thumbnail content={item} />}
-        tags={item && <ItemTags visibility={item.visibility} isSample={item.isSample} />}
+        tags={item && <VisibilityTag visibility={item.visibility} />}
         warning={warning}
         actions={
           <>
@@ -88,8 +88,7 @@ export function StageFields({
         }
       />
       <Field
-        label="Headline"
-        hint="Optional. Empty: the video’s own title."
+        label="Headline (optional)"
         placeholder={item?.title}
         value={form.headline}
         maxLength={200}
@@ -97,8 +96,7 @@ export function StageFields({
         onChangeText={(headline) => onChange({ headline })}
       />
       <Field
-        label="Summary"
-        hint="Optional. Empty: the video’s own caption."
+        label="Summary (optional)"
         placeholder={item?.caption}
         value={form.summary}
         maxLength={500}
@@ -121,7 +119,7 @@ export function StageFields({
         <Column>
           <Field
             label="End"
-            hint="Such as 0:45. Empty: to the end of the video"
+            hint="Such as 0:45. Empty: to the end"
             value={form.end}
             error={errors.end}
             editable={!disabled}
@@ -142,7 +140,6 @@ export function StageFields({
           </View>
         </Column>
       </Columns>
-      <AppText variant="small">This part plays again and again without sound. Visitors can turn the sound on or pause it.</AppText>
       {playing && item && (
         <View style={styles.preview}>
           <AppText variant="label" color={Colors.onPrimary}>

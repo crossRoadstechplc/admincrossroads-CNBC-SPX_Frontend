@@ -47,7 +47,7 @@ export function FollowTheMoney({ topics }: { topics: Homepage['topics'] }) {
       </View>
       <View aria-live="polite" style={styles.result}>
         <View style={styles.intro}>
-          <AppText style={styles.introText}>{topic.intro}</AppText>
+          {topic.intro ? <AppText style={styles.introText}>{topic.intro}</AppText> : null}
           <LinkButton
             href={{ pathname: '/topic/[slug]', params: { slug: topic.slug } }}
             label={`More on ${topic.name}`}

@@ -5,7 +5,6 @@ import { formatAsOf, formatChange, formatNumber, formatValue } from '@/hooks/for
 import type { Figure } from '@/lib/types';
 
 import { HoverLink } from './ui/hover-link';
-import { SampleTag } from './ui/sample-tag';
 import { AppText } from './ui/text';
 
 /** Change against the value before it: an arrow, a sign and a colour. */
@@ -41,9 +40,8 @@ export function Difference({ amount, decimals }: { amount: number | null; decima
   );
 }
 
-/** Says whether a figure is made up, or comes straight from the official source. */
+/** Marks a figure that comes straight from the official source. */
 export function FigureTag({ figure, onNavy }: { figure: Figure; onNavy?: boolean }) {
-  if (figure.isSample) return <SampleTag onNavy={onNavy} />;
   if (!figure.automatic) return null;
   return (
     <AppText variant="meta" color={onNavy ? Colors.primary : Colors.onPrimary} style={[styles.official, onNavy && styles.officialOnNavy]}>
