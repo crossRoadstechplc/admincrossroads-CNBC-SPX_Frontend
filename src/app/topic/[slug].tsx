@@ -8,14 +8,14 @@ import { FirstData } from '@/components/first-data';
 import { LoadMore } from '@/components/load-more';
 import { Band, Screen } from '@/components/screen';
 import { JsonLd } from '@/components/seo/json-ld';
-import { hiddenMeta, pageMeta } from '@/components/seo/meta';
+import { hiddenMeta, lateMeta, pageMeta } from '@/components/seo/meta';
 import { breadcrumbs } from '@/components/seo/structured-data';
 import { articleStory, Grid, LeadStory, StoryCard, StoryList, StoryRow, videoStory } from '@/components/stories';
 import { LinkButton } from '@/components/ui/button';
 import { StateBlock } from '@/components/ui/notice';
 import { PageIntro } from '@/components/ui/page-intro';
 import { SectionTitle } from '@/components/ui/section-title';
-import { APP_NAME, Colors, Spacing } from '@/constants/theme';
+import { Colors, Spacing } from '@/constants/theme';
 import type { Answer, First } from '@/hooks/first-types';
 import { firstData, forHead } from '@/hooks/server-data';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
@@ -30,7 +30,7 @@ export const generateMetadata: GenerateMetadataFunction = async (_request, param
   const slug = String(params.slug);
   const found = await forHead(`topic ${slug}`, () => api.getTopicPage(slug));
   // The page itself still loads.
-  if (!found) return { title: APP_NAME };
+  if (!found) return lateMeta();
   if (!found.data) return hiddenMeta(UNAVAILABLE);
   const { name, intro } = found.data.topic;
   // An admin may have written no introduction.

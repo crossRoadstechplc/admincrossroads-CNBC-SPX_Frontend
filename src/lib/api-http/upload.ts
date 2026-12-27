@@ -1,5 +1,6 @@
 import { ApiError, type UploadHandle } from '../types';
 import { networkError, toApiError } from './request';
+import { checkSiteLock, sitePass } from './site-pass';
 
 const MAX_BYTES = 500 * 1024 * 1024;
 
@@ -21,10 +22,12 @@ export function uploadVideo(
     const token = await getToken();
     if (isCancelled) throw cancelled;
 
+    const pass = sitePass();
     const path = await new Promise<string>((resolve, reject) => {
       xhr.open('POST', `${baseUrl()}/api/admin/videos?fileName=${encodeURIComponent(fileName)}`);
       xhr.withCredentials = typeof document !== 'undefined';
       if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+      if (pass) xhr.setRequestHeader('X-Site-Pass', pass);
       xhr.setRequestHeader('Content-Type', 'application/octet-stream');
       xhr.upload.onprogress = (e) => {
         if (e.lengthComputable && e.total > 0) onProgress(e.loaded / e.total);
@@ -32,6 +35,7 @@ export function uploadVideo(
       xhr.onabort = () => reject(cancelled);
       xhr.onerror = () => reject(networkError());
       xhr.onload = () => {
+        checkSiteLock(xhr.status, xhr.responseText, pass);
         if (xhr.status !== 200) return reject(toApiError(xhr.status, xhr.responseText));
         resolve((JSON.parse(xhr.responseText) as { videoPath: string }).videoPath);
       };

@@ -9,14 +9,13 @@ import { EngagementBar } from '@/components/engagement-bar';
 import { FirstData } from '@/components/first-data';
 import { Screen } from '@/components/screen';
 import { JsonLd } from '@/components/seo/json-ld';
-import { articleDescription, articleImage, articleTitle, hiddenMeta, pageMeta } from '@/components/seo/meta';
+import { articleDescription, articleImage, articleTitle, hiddenMeta, lateMeta, pageMeta } from '@/components/seo/meta';
 import { articleData, breadcrumbs, modifiedAt } from '@/components/seo/structured-data';
 import { articleStory, StoryList, StoryRow, videoStory, type Story } from '@/components/stories';
 import { LinkButton } from '@/components/ui/button';
 import { StateBlock } from '@/components/ui/notice';
 import { SectionTitle } from '@/components/ui/section-title';
 import { VideoPlayer } from '@/components/video-player';
-import { APP_NAME } from '@/constants/theme';
 import type { Answer, First } from '@/hooks/first-types';
 import { articlePath, idFrom } from '@/hooks/paths';
 import { firstData, forHead } from '@/hooks/server-data';
@@ -38,7 +37,7 @@ export const generateMetadata: GenerateMetadataFunction = async (_request, param
   const id = idFrom(params.id);
   const found = await forHead(`article ${id}`, () => getPublic(id));
   // The page itself still loads.
-  if (!found) return { title: APP_NAME };
+  if (!found) return lateMeta();
   const article = found.data;
   if (!article) return hiddenMeta(UNAVAILABLE);
   return pageMeta({

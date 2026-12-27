@@ -8,7 +8,7 @@ import { EngagementBar } from '@/components/engagement-bar';
 import { FirstData } from '@/components/first-data';
 import { Screen } from '@/components/screen';
 import { JsonLd } from '@/components/seo/json-ld';
-import { hiddenMeta, pageMeta, videoDescription, youtubeImage } from '@/components/seo/meta';
+import { hiddenMeta, lateMeta, pageMeta, videoDescription, youtubeImage } from '@/components/seo/meta';
 import { breadcrumbs, videoData } from '@/components/seo/structured-data';
 import { StoryList, StoryRow, summary, videoStory } from '@/components/stories';
 import { TopicLink } from '@/components/topic-link';
@@ -18,7 +18,7 @@ import { StateBlock } from '@/components/ui/notice';
 import { SectionTitle } from '@/components/ui/section-title';
 import { AppText } from '@/components/ui/text';
 import { VideoPlayer } from '@/components/video-player';
-import { APP_NAME, Colors, Layout, Spacing } from '@/constants/theme';
+import { Colors, Layout, Spacing } from '@/constants/theme';
 import type { Answer, First } from '@/hooks/first-types';
 import { formatDate } from '@/hooks/format';
 import { idFrom, watchPath } from '@/hooks/paths';
@@ -42,7 +42,7 @@ export const generateMetadata: GenerateMetadataFunction = async (_request, param
   const id = idFrom(params.id);
   const found = await forHead(`video ${id}`, () => getPublic(id));
   // The page itself still loads.
-  if (!found) return { title: APP_NAME };
+  if (!found) return lateMeta();
   const content = found.data;
   if (!content) return hiddenMeta(UNAVAILABLE);
   return pageMeta({

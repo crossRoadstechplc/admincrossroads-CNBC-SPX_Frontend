@@ -6,6 +6,7 @@ import {
 } from '../types';
 import { goToGoogle, requireInAppPath, takeReturn } from './google';
 import { networkError, toApiError } from './request';
+import { checkSiteLock, sitePass } from './site-pass';
 import type { TokenStore } from './token-store';
 import { uploadVideo } from './upload';
 
@@ -47,6 +48,7 @@ export function createApi(getBaseUrl: () => string, tokens: TokenStore): Api {
 
   async function send<T>(method: string, path: string, body?: unknown): Promise<T> {
     const token = await tokens.get();
+    const pass = sitePass();
     let status: number;
     let text: string;
     try {
@@ -56,6 +58,7 @@ export function createApi(getBaseUrl: () => string, tokens: TokenStore): Api {
         credentials: typeof document === 'undefined' ? 'omit' : 'include',
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(pass ? { 'X-Site-Pass': pass } : {}),
           ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
         },
         body: body === undefined ? undefined : JSON.stringify(body),
@@ -65,6 +68,7 @@ export function createApi(getBaseUrl: () => string, tokens: TokenStore): Api {
     } catch (error) {
       throw error instanceof ApiError ? error : networkError();
     }
+    checkSiteLock(status, text, pass);
     if (status < 200 || status >= 300) throw toApiError(status, text);
     if (!text) return undefined as T;
     try {

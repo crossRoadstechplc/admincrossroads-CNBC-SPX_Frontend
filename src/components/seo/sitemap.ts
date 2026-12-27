@@ -1,4 +1,4 @@
-import { SITE_URL } from '@/constants/site';
+import { SITE_HIDDEN, SITE_URL } from '@/constants/site';
 import { APP_NAME } from '@/constants/theme';
 import { articlePath, watchPath } from '@/hooks/paths';
 import { api } from '@/lib/api';
@@ -43,8 +43,12 @@ function answer(entries: string[], names = ''): Response {
   return new Response(body, { headers: { 'Content-Type': 'application/xml; charset=utf-8' } });
 }
 
+/** A hidden site gives away no addresses. */
+const notFound = () => new Response('Not found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+
 /** Every public page. */
 export async function sitemap(): Promise<Response> {
+  if (SITE_HIDDEN) return notFound();
   const [items, topics] = await Promise.all([orNothing(() => api.listSitemap()), orNothing(() => api.listTopics())]);
   return answer([
     ...FIXED.map(address),
@@ -55,6 +59,7 @@ export async function sitemap(): Promise<Response> {
 
 /** News and opinion of the last two days, in the form that Google News asks for. */
 export async function newsSitemap(): Promise<Response> {
+  if (SITE_HIDDEN) return notFound();
   const since = Date.now() - TWO_DAYS;
   const items = await orNothing(() => api.listSitemap());
   return answer(

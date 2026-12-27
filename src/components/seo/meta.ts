@@ -1,6 +1,6 @@
 import type { Metadata } from 'expo-router/server';
 
-import { SHARE_IMAGE, siteUrl } from '@/constants/site';
+import { SHARE_IMAGE, SITE_HIDDEN, siteUrl } from '@/constants/site';
 import { APP_NAME } from '@/constants/theme';
 import type { Article, Content } from '@/lib/types';
 
@@ -16,6 +16,9 @@ export function clip(text: string, max = DESCRIPTION): string {
 }
 
 export const pageTitle = (title: string) => `${title} | ${APP_NAME}`;
+
+/** On every public page until launch. The title, description and picture stay, so a shared link still has its preview. */
+const STAY_AWAY: Metadata['robots'] = { index: false, follow: false, noarchive: true, nosnippet: true };
 
 /** What search engines and shared links show for a public page. Runs on the server. */
 export function pageMeta({
@@ -49,7 +52,7 @@ export function pageMeta({
     title: fullTitle,
     description: text,
     alternates: url ? { canonical: url } : undefined,
-    robots: { index: true, follow: true, 'max-image-preview': 'large' },
+    robots: SITE_HIDDEN ? STAY_AWAY : { index: true, follow: true, 'max-image-preview': 'large' },
     openGraph: {
       title,
       description: text,
@@ -68,6 +71,9 @@ export function pageMeta({
     },
   };
 }
+
+/** For a public page whose content did not arrive in time. */
+export const lateMeta = (): Metadata => ({ title: APP_NAME, robots: SITE_HIDDEN ? STAY_AWAY : undefined });
 
 /** For pages that do not belong in search engines. */
 export const hiddenMeta = (title: string): Metadata => ({ title: pageTitle(title), robots: { index: false } });

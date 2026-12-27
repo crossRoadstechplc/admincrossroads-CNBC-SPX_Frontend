@@ -3,6 +3,9 @@ import { APP_NAME } from './theme';
 /** The website's own address, from .env.production. Empty while developing without it. */
 export const SITE_URL = (process.env.EXPO_PUBLIC_SITE_URL ?? '').trim().replace(/\/+$/, '');
 
+/** Search engines are told to stay away unless EXPO_PUBLIC_SITE_HIDDEN is exactly "false". A missing value keeps the site hidden. */
+export const SITE_HIDDEN = process.env.EXPO_PUBLIC_SITE_HIDDEN !== 'false';
+
 /** The full address of one of our pages or files, or undefined while the site has no address. */
 export const siteUrl = (path: string): string | undefined => (SITE_URL ? `${SITE_URL}${path}` : undefined);
 
